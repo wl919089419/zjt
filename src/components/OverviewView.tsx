@@ -162,16 +162,33 @@ export function OverviewView({
             ))}
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索知识点，如：Python、切片、链表、三视图..."
-              aria-label="搜索考纲知识点"
-              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-blue-600"
-            />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="hidden lg:flex items-center gap-2.5 text-[11px] text-slate-500">
+              <span>底色考频：</span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-xs bg-rose-100 border border-rose-300" />
+                极高频
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-xs bg-amber-100 border border-amber-300" />
+                高频
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-xs bg-sky-100 border border-sky-300" />
+                中高频
+              </span>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="搜索知识点，如：Python、切片、链表、三视图..."
+                aria-label="搜索考纲知识点"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-blue-600"
+              />
+            </div>
           </div>
         </div>
 
@@ -199,14 +216,21 @@ export function OverviewView({
                 }
               }
 
+              const cardToneClass = isSkeleton
+                ? 'bg-white border-dashed border-slate-300 hover:border-blue-400'
+                : isIT && freqBadge?.tone === 'red'
+                  ? 'bg-rose-50/55 border-rose-200/90 hover:border-rose-300'
+                  : isIT && freqBadge?.tone === 'amber'
+                    ? 'bg-amber-50/55 border-amber-200/90 hover:border-amber-300'
+                    : isIT && freqBadge?.tone === 'blue'
+                      ? 'bg-sky-50/55 border-sky-200/90 hover:border-sky-300'
+                      : 'bg-white border-slate-200 hover:border-slate-300';
+
               return (
                 <article
                   key={mod.id}
-                  className={`bg-white border rounded-xl p-4 sm:p-6 flex flex-col justify-between transition-colors ${
-                    isSkeleton
-                      ? 'border-dashed border-slate-300 hover:border-blue-400'
-                      : 'border-slate-200 hover:border-slate-300'
-                  }`}
+                  title={isIT && freqBadge ? `${mod.title}（${freqBadge.shortLabel}考点）` : undefined}
+                  className={`border rounded-xl p-4 sm:p-6 flex flex-col justify-between transition-colors ${cardToneClass}`}
                 >
                   <div className="space-y-3">
                     {/* Unboxed clean metadata line */}
@@ -217,22 +241,6 @@ export function OverviewView({
                         </span>
                         <span aria-hidden="true">·</span>
                         <span className="truncate">{mod.book}</span>
-                        {freqBadge && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span
-                              className={`font-semibold whitespace-nowrap ${
-                                freqBadge.tone === 'red'
-                                  ? 'text-red-700'
-                                  : freqBadge.tone === 'amber'
-                                    ? 'text-amber-700'
-                                    : 'text-blue-700'
-                              }`}
-                            >
-                              {freqBadge.shortLabel}
-                            </span>
-                          </>
-                        )}
                       </div>
                       <span
                         className={`inline-flex items-center gap-1 font-medium whitespace-nowrap shrink-0 ${

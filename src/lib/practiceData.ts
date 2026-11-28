@@ -1032,5 +1032,95 @@ export const LAB_PRACTICE_QUESTIONS: PracticeQuestion[] = [
     correctIndex: 0,
     explanation: '未匹配段存 0 后，内层循环无论匹配与否都统一执行 data[p] = data[j] + segs[i][0]，且仅在 segs[i][0] > 0 时额外写入前缀标记 127 + segs[i][0]。',
   },
+
+  // =========================================================================
+  // 15. Pandas 数据分析与 Matplotlib 可视化实验台 (pandas)
+  // =========================================================================
+  {
+    id: 'pd-b1',
+    labId: 'pandas',
+    tier: 'basic',
+    title: '已知 DataFrame 对象 df 包含“姓名”“总分”等列，若希望取出的结果仍然是二维表格（DataFrame）而非一维 Series，正确的写法是？',
+    options: [
+      'df["总分"]',
+      'df[["总分"]]',
+      'df.总分',
+      'df.values["总分"]',
+    ],
+    correctIndex: 1,
+    explanation: '单层方括号 df["总分"]（或 df.总分）返回的是一维 Series；传入列名列表 df[["总分"]] 返回二维 DataFrame（保留列标题结构）。',
+  },
+  {
+    id: 'pd-b2',
+    labId: 'pandas',
+    tier: 'basic',
+    title: '默认整数索引 0, 1, 2, 3, 4 的 DataFrame 对象 df 中，表达式 df[1:3] 与 df.loc[1:3] 分别选中的行数是多少？',
+    options: [
+      'df[1:3] 选中 2 行（索引 1、2），df.loc[1:3] 选中 3 行（标签 1、2、3）',
+      '两者均选中 2 行（索引 1、2）',
+      '两者均选中 3 行（索引 1、2、3）',
+      'df[1:3] 选中 3 行，df.loc[1:3] 选中 2 行',
+    ],
+    correctIndex: 0,
+    explanation: 'df[1:3] 遵循 Python 位置切片的“左闭右开”规则（取 1、2 两行）；df.loc[1:3] 按行标签切片，起止标签均包含在内（双闭区间，取 1、2、3 三行）。',
+  },
+  {
+    id: 'pd-m1',
+    labId: 'pandas',
+    tier: 'intermediate',
+    title: '要从成绩表 df 中筛选出“班级为 高三1班 且 信息成绩大于等于 90”的所有学生记录，以下 Pandas 布尔筛选代码语法完全正确的是？',
+    options: [
+      'df[df["班级"] == "高三1班" and df["信息"] >= 90]',
+      'df[df["班级"] == "高三1班" & df["信息"] >= 90]',
+      'df[(df["班级"] == "高三1班") & (df["信息"] >= 90)]',
+      'df.where(df["班级"] == "高三1班", df["信息"] >= 90)',
+    ],
+    correctIndex: 2,
+    explanation: 'Pandas 对布尔 Series 做逐元素“且”运算必须使用按位运算符 &（不能用 Python 关键字 and），并且由于 & 优先级高于 == / >=，每个条件必须各自加上小括号。',
+  },
+  {
+    id: 'pd-m2',
+    labId: 'pandas',
+    tier: 'intermediate',
+    title: '统计每个班级的“信息”平均分并按平均分从高到低排序，保留“班级”作为普通列，最符合浙江选考规范的链式代码是？',
+    code: 'res = df.groupby("班级", as_index=False)["信息"].mean()\nres = res.sort_values("信息", ascending=False)',
+    options: [
+      '上述代码完全正确：as_index=False 保留“班级”列，ascending=False 表示降序',
+      '必须把 as_index=False 改为 as_index=True 才能用 res["班级"] 画图',
+      'ascending=False 表示升序，降序应写 ascending=True',
+      'groupby 之后只能调用 sum()，不能调用 mean()',
+    ],
+    correctIndex: 0,
+    explanation: '设置 as_index=False 后分组键“班级”不会变成行索引，后续可直接用 res["班级"] 作为 plt.bar 的 X 轴；sort_values 默认升序，降序需显式指定 ascending=False。',
+  },
+  {
+    id: 'pd-c1',
+    labId: 'pandas',
+    tier: 'challenge',
+    title: '在数据清洗中，若想直接删除 DataFrame 对象 df 中的整列“备注”，并注意 drop 默认不修改原表，正确写法是？',
+    options: [
+      'df = df.drop("备注", axis=0)',
+      'df = df.drop("备注", axis=1)',
+      'df.dropna("备注")',
+      'df.drop_duplicates("备注")',
+    ],
+    correctIndex: 1,
+    explanation: 'df.drop() 中 axis=1（或 columns="备注"）表示按列删除，axis=0 表示按行索引删除；且默认 inplace=False，必须重新赋值 df = ... 才会生效。',
+  },
+  {
+    id: 'pd-c2',
+    labId: 'pandas',
+    tier: 'challenge',
+    title: '对包含缺失值 NaN 的数值列执行 df["PM2.5"].fillna(0) 与 df.dropna() 后再计算该列平均分 mean()，下列说法正确的是？',
+    options: [
+      'fillna(0) 会将缺失值填为 0 并计入分母，通常拉低平均值；dropna() 会直接删除含缺失值的整行',
+      'fillna(0) 与 dropna() 得到的平均分必然完全相等',
+      'dropna() 只会删掉缺失单元格本身，不会影响同一行其他列的数据',
+      'fillna(0) 会自动同时删除表中完全重复的行',
+    ],
+    correctIndex: 0,
+    explanation: 'fillna(0) 把 NaN 替换成 0，使参与求平均的样本数增大而分子不变，通常会拉低均值；dropna() 默认删掉任何含 NaN 的整行记录，去重需另行调用 drop_duplicates()。',
+  },
 ];
+
 

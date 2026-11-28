@@ -35,6 +35,7 @@ import { LogicGateLab } from './labs/LogicGateLab';
 import { TwoPointersWindowLab } from './labs/TwoPointersWindowLab';
 import { RecursionStateMachineLab } from './labs/RecursionStateMachineLab';
 import { StringCryptoDataLab } from './labs/StringCryptoDataLab';
+import { PandasLab } from './labs/PandasLab';
 import { LabPracticePanel } from './LabPracticePanel';
 import { ExamRealPracticePanel } from './ExamRealPracticePanel';
 
@@ -179,6 +180,13 @@ export function LabWorkspace({
             onClearPreset={onClearExamPreset}
           />
         );
+      case 'pandas':
+        return (
+          <PandasLab
+            examPreset={activeExamPreset}
+            onClearPreset={onClearExamPreset}
+          />
+        );
       case 'threeview':
         return <ThreeViewLab />;
       case 'mechanics':
@@ -190,6 +198,20 @@ export function LabWorkspace({
       case 'logic':
         return <LogicGateLab />;
     }
+  };
+
+  const getItButtonToneClass = (active: boolean, freqTone?: 'red' | 'amber' | 'blue') => {
+    if (active) return 'bg-blue-700 text-white border-blue-700 shadow-xs';
+    if (freqTone === 'red') {
+      return 'bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100 hover:border-rose-300';
+    }
+    if (freqTone === 'amber') {
+      return 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 hover:border-amber-300';
+    }
+    if (freqTone === 'blue') {
+      return 'bg-sky-50 text-sky-900 border-sky-200 hover:bg-sky-100 hover:border-sky-300';
+    }
+    return 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300';
   };
 
   return (
@@ -232,17 +254,19 @@ export function LabWorkspace({
             {SYLLABUS_MODULES.map((m) => {
               const active = m.id === activeMod.id;
               const isIT = m.subject === 'it';
+              const freqBadge = isIT ? getFrequencyBadgeForLab(m.id) : null;
               return (
                 <button
                   key={m.id}
                   type="button"
+                  title={freqBadge ? `${m.shortTitle}（${freqBadge.shortLabel}考点）` : m.shortTitle}
                   onClick={() => onSelectLab(m.id, 'lab')}
                   className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? isIT
-                        ? 'bg-blue-700 text-white border-blue-700'
-                        : 'bg-teal-700 text-white border-teal-700'
-                      : 'bg-slate-50 text-slate-700 border-slate-200'
+                    isIT
+                      ? getItButtonToneClass(active, freqBadge?.tone)
+                      : active
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : 'bg-slate-50 text-slate-700 border-slate-200'
                   }`}
                 >
                   {m.shortTitle}
@@ -256,7 +280,29 @@ export function LabWorkspace({
         {mobileSwitcherOpen && (
           <div className="space-y-3 pt-2 border-t border-slate-100">
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-blue-700">信息技术（9 专题）</div>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="text-[11px] font-semibold text-blue-700">
+                  信息技术（{itModules.length} 专题 · 由易到难）
+                </div>
+                <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-rose-100 border border-rose-300" />
+                    极高频
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-amber-100 border border-amber-300" />
+                    高频
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-sky-100 border border-sky-300" />
+                    中高频
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-xs bg-slate-100 border border-slate-300" />
+                    基础
+                  </span>
+                </div>
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {itModules.map((m) => {
                   const active = m.id === activeMod.id;
@@ -265,39 +311,24 @@ export function LabWorkspace({
                     <button
                       key={m.id}
                       type="button"
+                      title={freqBadge ? `${m.shortTitle}（${freqBadge.shortLabel}考点）` : m.shortTitle}
                       onClick={() => {
                         onSelectLab(m.id, 'lab');
                         setMobileSwitcherOpen(false);
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-blue-700 text-white border-blue-700'
-                          : 'bg-slate-50 text-slate-700 border-slate-200'
-                      }`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${getItButtonToneClass(
+                        active,
+                        freqBadge?.tone
+                      )}`}
                     >
                       <span>{m.shortTitle}</span>
-                      {freqBadge && (
-                        <span
-                          className={`text-[10px] font-semibold px-1 py-0.5 rounded leading-none ${
-                            active
-                              ? 'bg-white/20 text-white'
-                              : freqBadge.tone === 'red'
-                                ? 'bg-red-50 text-red-700'
-                                : freqBadge.tone === 'amber'
-                                  ? 'bg-amber-50 text-amber-800'
-                                  : 'bg-blue-50 text-blue-700'
-                          }`}
-                        >
-                          {freqBadge.shortLabel}
-                        </span>
-                      )}
                     </button>
                   );
                 })}
               </div>
             </div>
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-teal-700">通用技术（5 专题）</div>
+              <div className="text-[11px] font-semibold text-teal-700">通用技术（{gtModules.length} 专题）</div>
               <div className="flex flex-wrap gap-1.5">
                 {gtModules.map((m) => {
                   const active = m.id === activeMod.id;
@@ -325,7 +356,7 @@ export function LabWorkspace({
         )}
       </div>
 
-      {/* Desktop Quick Lab Switcher Strip (All 14 Syllabus Labs with Exam-Frequency Badges) */}
+      {/* Desktop Quick Lab Switcher Strip (Easy -> Hard, Color-Coded by Exam Frequency) */}
       <div className="hidden md:block bg-white border border-slate-200 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
@@ -336,9 +367,25 @@ export function LabWorkspace({
             <ArrowLeft className="w-3.5 h-3.5" />
             返回考纲总览
           </button>
-          <span className="text-xs text-slate-500">
-            含历年真题模块的专题已标注考频徽章，并打通「真题实战·练一练」与实验台联动
-          </span>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+            <span>信息技术由易到难排列 · 底色区分考频：</span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-xs bg-rose-100 border border-rose-300" />
+              极高频
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-xs bg-amber-100 border border-amber-300" />
+              高频
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-xs bg-sky-100 border border-sky-300" />
+              中高频
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-xs bg-slate-100 border border-slate-300" />
+              基础常考
+            </span>
+          </div>
         </div>
 
         <div className="space-y-2 pt-2 border-t border-slate-100">
@@ -354,14 +401,12 @@ export function LabWorkspace({
                 <button
                   key={m.id}
                   type="button"
+                  title={freqBadge ? `${m.shortTitle}（${freqBadge.shortLabel}考点）` : `${m.shortTitle}（基础常考）`}
                   onClick={() => onSelectLab(m.id, 'lab')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-blue-700 text-white border-blue-700'
-                      : m.isSkeleton
-                        ? 'bg-slate-50/70 text-slate-700 border-dashed border-slate-300 hover:border-blue-400'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-400'
-                  }`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${getItButtonToneClass(
+                    active,
+                    freqBadge?.tone
+                  )}`}
                 >
                   {done && (
                     <CheckCircle2
@@ -369,21 +414,6 @@ export function LabWorkspace({
                     />
                   )}
                   <span>{m.shortTitle}</span>
-                  {freqBadge && (
-                    <span
-                      className={`text-[10px] font-semibold px-1 py-0.5 rounded leading-none ${
-                        active
-                          ? 'bg-white/20 text-white'
-                          : freqBadge.tone === 'red'
-                            ? 'bg-red-50 text-red-700'
-                            : freqBadge.tone === 'amber'
-                              ? 'bg-amber-50 text-amber-800'
-                              : 'bg-blue-50 text-blue-700'
-                      }`}
-                    >
-                      {freqBadge.shortLabel}
-                    </span>
-                  )}
                 </button>
               );
             })}

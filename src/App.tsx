@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Menu, X, BookMarked, LayoutGrid, FlaskConical, Code2 } from 'lucide-react';
+import { BookMarked, LayoutGrid, FlaskConical, Code2 } from 'lucide-react';
 import { LabId, SubjectCategory } from './lib/syllabusData';
 import { LAB_PRACTICE_QUESTIONS } from './lib/practiceData';
 import { evaluateLabMastery } from './lib/practiceEngine';
@@ -71,7 +71,6 @@ export default function App() {
   const [activeExamPreset, setActiveExamPreset] = useState<LabPresetPayload | null>(null);
   const [focusExamQuestionId, setFocusExamQuestionId] = useState<string | null>(null);
   const [progressDrawerOpen, setProgressDrawerOpen] = useState<boolean>(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   const examSummary = useMemo(() => summarizeExamProgress(examProgress), [examProgress]);
 
@@ -107,7 +106,6 @@ export default function App() {
     setActiveLabId(labId);
     setWorkspaceMode(targetMode);
     setPage('lab');
-    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -149,7 +147,6 @@ export default function App() {
     setWorkspaceMode('exam');
     setFocusExamQuestionId(questionId);
     setPage('lab');
-    setMobileMenuOpen(false);
   };
 
   const toggleMastered = (labId: LabId) => {
@@ -190,15 +187,13 @@ export default function App() {
   const goToOverview = (filter: 'all' | SubjectCategory) => {
     setSubjectFilter(filter);
     setPage('overview');
-    setMobileMenuOpen(false);
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F8FA] text-slate-900">
-      {/* Strict 3-Zone Top Bar Contract */}
+      {/* Clean Top Bar: Brand Wordmark + Global Wrong-Question Drawer & Quick Start */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200">
-        <div className="max-w-[1280px] mx-auto px-3.5 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-3 md:gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="max-w-[1280px] mx-auto px-3.5 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => goToOverview('all')}
@@ -207,58 +202,6 @@ export default function App() {
             浙技通
           </button>
 
-          {/* Zone 2: 4 Clean Single-Line Nav Links */}
-          <nav
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
-            aria-label="主导航"
-          >
-            <button
-              type="button"
-              onClick={() => goToOverview('all')}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                page === 'overview' && subjectFilter === 'all'
-                  ? 'border-blue-700 text-slate-900'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              考纲图谱
-            </button>
-            <button
-              type="button"
-              onClick={() => goToOverview('it')}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                page === 'overview' && subjectFilter === 'it'
-                  ? 'border-blue-700 text-slate-900'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              信息技术
-            </button>
-            <button
-              type="button"
-              onClick={() => goToOverview('gt')}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                page === 'overview' && subjectFilter === 'gt'
-                  ? 'border-teal-700 text-slate-900'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              通用技术
-            </button>
-            <button
-              type="button"
-              onClick={() => openLab('python', 'lab')}
-              className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                page === 'lab' && activeLabId === 'python'
-                  ? 'border-blue-700 text-slate-900'
-                  : 'border-transparent hover:text-slate-900'
-              }`}
-            >
-              Python 语法
-            </button>
-          </nav>
-
-          {/* Zone 3: Global Exam Progress Drawer + Primary Action + Mobile Menu */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
@@ -281,54 +224,8 @@ export default function App() {
             >
               开始实验
             </button>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label={mobileMenuOpen ? '关闭导航菜单' : '打开导航菜单'}
-              aria-expanded={mobileMenuOpen}
-              className="md:hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-slate-700 hover:bg-slate-100 rounded-lg"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </div>
-
-        {/* Mobile Drawer Navigation */}
-        {mobileMenuOpen && (
-          <nav
-            className="md:hidden border-t border-slate-200 bg-white px-4 py-3 flex flex-col gap-1"
-            aria-label="移动端主导航"
-          >
-            <button
-              type="button"
-              onClick={() => goToOverview('all')}
-              className="text-left px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
-            >
-              考纲图谱
-            </button>
-            <button
-              type="button"
-              onClick={() => goToOverview('it')}
-              className="text-left px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
-            >
-              信息技术实验室
-            </button>
-            <button
-              type="button"
-              onClick={() => goToOverview('gt')}
-              className="text-left px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
-            >
-              通用技术实验室
-            </button>
-            <button
-              type="button"
-              onClick={() => openLab('python', 'lab')}
-              className="text-left px-3 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50 rounded-lg"
-            >
-              Python 语法与数据结构
-            </button>
-          </nav>
-        )}
       </header>
 
       {/* Main Content Container */}

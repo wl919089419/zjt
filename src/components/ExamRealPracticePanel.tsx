@@ -31,6 +31,8 @@ import {
   buildPythonExecutionSequence,
 } from '../lib/explanationVisualizer';
 import { AnimatedExplanationTheater } from './AnimatedExplanationTheater';
+import { ExamQuestionFigure } from './ExamQuestionFigure';
+import { getExamQuestionFigure } from '../lib/examFigures';
 
 interface ExamRealPracticePanelProps {
   modules: ExamModuleSpec[];
@@ -730,12 +732,16 @@ export function ExamRealPracticePanel({
                   </span>
                 </div>
 
-                {/* Title & Stem (supports inline markdown tables) */}
+                {/* Title & Stem (supports inline markdown tables + bespoke SVG diagrams/tables) */}
                 <div className="space-y-2">
                   <h3 className="text-base font-semibold text-slate-900 leading-snug">
                     {question.title}
                   </h3>
                   {renderStemWithTables(question.summary_stem)}
+                  {(() => {
+                    const examFigure = getExamQuestionFigure(question.id);
+                    return examFigure ? <ExamQuestionFigure figure={examFigure} /> : null;
+                  })()}
                 </div>
 
                 {/* Strict ASCII Code Snippet with Highlighted Blanks */}

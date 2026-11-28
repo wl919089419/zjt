@@ -2179,6 +2179,64 @@ export function buildPracticeExplanationSequence(
       };
     }
 
+    case 'pandas': {
+      const isSlice = /loc|切片|\[1:3\]/.test(fullText);
+      const isClean = /drop|fillna|NaN|清洗/.test(fullText);
+      const isGroup = /groupby|sort_values|平均/.test(fullText);
+      return {
+        themeTitle: isSlice
+          ? 'Pandas 位置切片 df[1:3] 与标签切片 df.loc[1:3] 对比图解'
+          : isClean
+            ? 'Pandas 数据清洗（dropna / fillna / drop）操作流图解'
+            : isGroup
+              ? 'Pandas 分组聚合 groupby 与排序 sort_values 流水线图解'
+              : 'Pandas DataFrame 列索引与布尔掩码筛选动态图解',
+        subtitle: '拆解输入表 -> 条件掩码/变换规则 -> 输出结果表',
+        steps: [
+          {
+            title: '第 1 步：审清 DataFrame 轴向与语法规则',
+            caption: clauses[0] ?? q.explanation,
+            visual: {
+              kind: 'timeline_bars',
+              layout: 'intervals',
+              items: isSlice
+                ? [
+                    { label: 'df[1:3] 位置切片', sub: '取索引 1, 2（左闭右开）', start: 20, end: 60, value: 2, maxVal: 100, state: 'active' },
+                    { label: 'df.loc[1:3] 标签切片', sub: '取标签 1, 2, 3（双闭）', start: 20, end: 80, value: 3, maxVal: 100, state: 'selected' },
+                  ]
+                : isClean
+                  ? [
+                      { label: 'axis=0 行方向', sub: '按行索引删除 / dropna 删整行', start: 0, end: 50, value: 50, maxVal: 100, state: 'active' },
+                      { label: 'axis=1 列方向', sub: '按列名删除 / fillna 填充空值', start: 0, end: 85, value: 85, maxVal: 100, state: 'selected' },
+                    ]
+                  : isGroup
+                    ? [
+                        { label: '1. groupby 分组', sub: 'as_index=False 保留分组列', start: 0, end: 45, value: 45, maxVal: 100, state: 'active' },
+                        { label: '2. mean() 聚合', sub: '计算各组均值', start: 45, end: 75, value: 30, maxVal: 100, state: 'active' },
+                        { label: '3. sort_values', sub: 'ascending=False 降序', start: 75, end: 100, value: 25, maxVal: 100, state: 'selected' },
+                      ]
+                    : [
+                        { label: '原始 DataFrame', sub: '逐行计算布尔掩码 True/False', start: 0, end: 100, value: 100, maxVal: 100, state: 'normal' },
+                        { label: '条件表达式', sub: '使用 & / | 且加小括号', start: 15, end: 75, value: 60, maxVal: 100, state: 'active' },
+                      ],
+            },
+          },
+          {
+            title: '第 2 步：核验输出形态与易错陷阱，锁定正确答案',
+            caption: clauses.slice(1).join('；') || q.explanation,
+            formula: `正确答案 ${rightLetter}：${rightOpt}`,
+            visual: {
+              kind: 'timeline_bars',
+              layout: 'bars',
+              items: [
+                { label: `规则核验通过 (${rightLetter})`, sub: rightOpt.slice(0, 26), value: 100, maxVal: 100, state: 'selected' },
+              ],
+            },
+          },
+        ],
+      };
+    }
+
     case 'datastructures': {
       const isStackOrQueue = /栈|队列|LIFO|FIFO|出队|入栈|出栈/.test(fullText);
       if (isStackOrQueue) {

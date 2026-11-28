@@ -10,6 +10,7 @@ export type LabId =
   | 'two_pointers_window_interval'
   | 'recursion_statemachine_tournament'
   | 'string_crypto_data'
+  | 'pandas'
   | 'threeview'
   | 'mechanics'
   | 'control'
@@ -47,6 +48,21 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
     ],
   },
   {
+    id: 'network',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '必修2《信息系统与社会》',
+    title: '信息系统架构与网络通信追踪',
+    shortTitle: '信息系统网络',
+    summary: '交互触发物联网传感与 Flask Web 请求，动态展示数据流闭环、TCP/IP 协议栈与 IPv4 子网掩码按位与计算。',
+    examWeight: '必考模块 · 选择与综合题 6~10 分',
+    keypoints: [
+      'B/S 架构只需浏览器即可访问，维护升级集中在服务器端；C/S 架构需安装专用客户端。',
+      'Flask Web 路由通过 @app.route("/path") 响应客户端 HTTP GET/POST 请求并读写数据库。',
+      '判断两台主机是否在同一局域网：将各自 IP 与子网掩码逐位进行逻辑“与”运算，比较网络号是否相同。',
+    ],
+  },
+  {
     id: 'python',
     subject: 'it',
     subjectLabel: '信息技术',
@@ -60,6 +76,38 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
       'Python 整数除法 // 向负无穷方向向下取整（-7 // 2 == -4），取余满足 a == (a // b) * b + (a % b)（故 -7 % 2 == 1）。',
       '列表 list 可变（赋值 b = a 共享同一内存，需用 a[:] 或 copy() 拷贝），元组 tuple 不可变（单元素需写 (5,)），字典 dict 适合 O(1) 计数统计，集合 set 自动去重。',
       '二维列表初始化切忌 [[0]*3]*2（各行指向同一列表），应使用列表推导式 [[0]*3 for _ in range(2)]；递归函数必须具备明确的结束条件（基线条件）防止无限压栈。',
+    ],
+  },
+  {
+    id: 'pandas',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '必修1 & 选必1《数据处理与可视化》',
+    title: 'Pandas 数据分析与 Matplotlib 可视化实验台',
+    shortTitle: 'Pandas 分析',
+    summary:
+      '专为攻克选考数据分析综合题打造：可视化拆解 Series/DataFrame 结构、df[1:3] 与 df.loc[1:3] 切片陷阱、& / | 布尔掩码组合筛选、groupby 分组聚合排序、dropna/fillna/drop_duplicates 清洗，并与 Matplotlib 折线图/柱形图实时联动。',
+    examWeight: '选考必考 · 数据分析综合题 6~10 分',
+    keypoints: [
+      'Series 带行索引 index 与值 values；DataFrame 由多个共享行索引的 Series 列组成，df["列"] 返回 Series，df[["列"]] 返回 DataFrame。',
+      '切片核心陷阱：df[1:3] 按位置左闭右开（取第 1、2 行），而 df.loc[1:3] 按行标签双闭区间（包含标签 1、2、3 共 3 行）！',
+      '复合布尔筛选必须用 &（且）或 |（或），且每个子条件必须加小括号，如 df[(df["类型"] == "PM2.5") & (df["均值"] > 34.6)]，严禁写 Python 关键字 and/or。',
+      'groupby("分组列", as_index=False).mean() 保留分组列为普通列；sort_values("列", ascending=False) 降序排列；drop("列", axis=1) 删列、axis=0 删行。',
+    ],
+  },
+  {
+    id: 'string_crypto_data',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '必修1 & 选必1《文本与数据分析》',
+    title: '字符串处理、加解密与数据分析',
+    shortTitle: '字符串与数据',
+    summary: '整合子序列分段标记与逆向原地扩容加密、定长滑动分词词频排行、模运算加解密及 Pandas 布尔筛选与折线图统计。',
+    examWeight: '高频必考 · 学考核心 + 选考综合',
+    keypoints: [
+      '定长分词循环起点为 range(len(line) - wlen + 1)，子串为 line[i:i+wlen]。',
+      '数组多点插入标记采用“先离线记录分段 segs、再末尾扩容并倒序回填”防止覆盖未读数据。',
+      'Pandas 布尔筛选语法为 df[df["列名"] == "值"]，配合 .mean() 与 plt.plot() 完成可视化。',
     ],
   },
   {
@@ -78,22 +126,6 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
     ],
   },
   {
-    id: 'datastructures',
-    subject: 'it',
-    subjectLabel: '信息技术',
-    book: '选必1《数据与数据结构》',
-    title: '数组模拟链表六大考点模板、栈与队列',
-    shortTitle: '链表栈队列',
-    summary: '全覆盖浙江选考链表六大核心题型（有序插入、节点删除、有序去重、相同数据合并计数、有序归并、链表排序）标准 Python 模板与步进动画，兼含自由演练、栈与循环队列。',
-    examWeight: '选考压轴 · 综合编程题 8~14 分',
-    keypoints: [
-      '链表插入节点顺序口诀：“先连后，再断前”（a[k][1] = p，再改前驱 next 指向 k），并注意插在链表头更新 head。',
-      '有序去重与相同数据合并计数核心陷阱：合并计数时先累加 a[p][1] += a[nxt][1] 再断链 a[p][2] = a[nxt][2]，且指针 p 绝不能立刻后移，以防漏掉连续 3 个以上相同值！',
-      '双有序链表归并采用双指针 p、q 与虚拟表头/尾指针 tail 串接，循环结束后直接拼接未走完的残余链表。',
-      '栈遵循“后进先出 (LIFO)”，循环队列常用 (tail + 1) % n == head 判满，tail == head 判空。',
-    ],
-  },
-  {
     id: 'binarytree',
     subject: 'it',
     subjectLabel: '信息技术',
@@ -106,36 +138,6 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
       '划线法秒杀口诀：从根节点左侧出发逆时针紧贴树外轮廓画一圈，经过节点左侧记前序、正下方记中序、右侧记后序。',
       '若根节点下标为 0，则节点 i 的左孩子为 2i+1，右孩子为 2i+2，父节点为 (i-1)//2。',
       '任意非空二叉树都满足：叶子节点数 n₀ = 度为2的节点数 n₂ + 1；前/后序与中序结合可唯一还原二叉树。',
-    ],
-  },
-  {
-    id: 'network',
-    subject: 'it',
-    subjectLabel: '信息技术',
-    book: '必修2《信息系统与社会》',
-    title: '信息系统架构与网络通信追踪',
-    shortTitle: '信息系统网络',
-    summary: '交互触发物联网传感与 Flask Web 请求，动态展示数据流闭环、TCP/IP 协议栈与 IPv4 子网掩码按位与计算。',
-    examWeight: '必考模块 · 选择与综合题 6~10 分',
-    keypoints: [
-      'B/S 架构只需浏览器即可访问，维护升级集中在服务器端；C/S 架构需安装专用客户端。',
-      'Flask Web 路由通过 @app.route("/path") 响应客户端 HTTP GET/POST 请求并读写数据库。',
-      '判断两台主机是否在同一局域网：将各自 IP 与子网掩码逐位进行逻辑“与”运算，比较网络号是否相同。',
-    ],
-  },
-  {
-    id: 'two_pointers_window_interval',
-    subject: 'it',
-    subjectLabel: '信息技术',
-    book: '选必1《算法与程序进阶》',
-    title: '双指针、滑动窗口与区间调度',
-    shortTitle: '滑动窗口调度',
-    summary: '覆盖 2024–2026 选考压轴与学考大题高频模型：变长/定长滑动窗口、实验室预约动态时间轴冲突检测与贪心活动选择区间图。',
-    examWeight: '高频压轴 · 2024-2026 选考大题主力',
-    keypoints: [
-      '变长滑动窗口双指针均单向移动，长度 n 的序列最坏执行 2n-1 次循环体，复杂度 O(n)。',
-      '贪心活动选择按结束时间升序遍历，满足起点 f >= 上一选中终点 t 即入选。',
-      '动态时间轴维护 [时间点, 并发占用数]，先插结束点再插开始点以避免下标偏移误判。',
     ],
   },
   {
@@ -154,18 +156,34 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
     ],
   },
   {
-    id: 'string_crypto_data',
+    id: 'two_pointers_window_interval',
     subject: 'it',
     subjectLabel: '信息技术',
-    book: '必修1 & 选必1《文本与数据分析》',
-    title: '字符串处理、加解密与数据分析',
-    shortTitle: '字符串与数据',
-    summary: '整合子序列分段标记与逆向原地扩容加密、定长滑动分词词频排行、模运算加解密及 Pandas 布尔筛选与折线图统计。',
-    examWeight: '高频必考 · 学考核心 + 选考综合',
+    book: '选必1《算法与程序进阶》',
+    title: '双指针、滑动窗口与区间调度',
+    shortTitle: '滑动窗口调度',
+    summary: '覆盖 2024–2026 选考压轴与学考大题高频模型：变长/定长滑动窗口、实验室预约动态时间轴冲突检测与贪心活动选择区间图。',
+    examWeight: '高频压轴 · 2024-2026 选考大题主力',
     keypoints: [
-      '定长分词循环起点为 range(len(line) - wlen + 1)，子串为 line[i:i+wlen]。',
-      '数组多点插入标记采用“先离线记录分段 segs、再末尾扩容并倒序回填”防止覆盖未读数据。',
-      'Pandas 布尔筛选语法为 df[df["列名"] == "值"]，配合 .mean() 与 plt.plot() 完成可视化。',
+      '变长滑动窗口双指针均单向移动，长度 n 的序列最坏执行 2n-1 次循环体，复杂度 O(n)。',
+      '贪心活动选择按结束时间升序遍历，满足起点 f >= 上一选中终点 t 即入选。',
+      '动态时间轴维护 [时间点, 并发占用数]，先插结束点再插开始点以避免下标偏移误判。',
+    ],
+  },
+  {
+    id: 'datastructures',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '选必1《数据与数据结构》',
+    title: '数组模拟链表六大考点模板、栈与队列',
+    shortTitle: '链表栈队列',
+    summary: '全覆盖浙江选考链表六大核心题型（有序插入、节点删除、有序去重、相同数据合并计数、有序归并、链表排序）标准 Python 模板与步进动画，兼含自由演练、栈与循环队列。',
+    examWeight: '选考压轴 · 综合编程题 8~14 分',
+    keypoints: [
+      '链表插入节点顺序口诀：“先连后，再断前”（a[k][1] = p，再改前驱 next 指向 k），并注意插在链表头更新 head。',
+      '有序去重与相同数据合并计数核心陷阱：合并计数时先累加 a[p][1] += a[nxt][1] 再断链 a[p][2] = a[nxt][2]，且指针 p 绝不能立刻后移，以防漏掉连续 3 个以上相同值！',
+      '双有序链表归并采用双指针 p、q 与虚拟表头/尾指针 tail 串接，循环结束后直接拼接未走完的残余链表。',
+      '栈遵循“后进先出 (LIFO)”，循环队列常用 (tail + 1) % n == head 判满，tail == head 判空。',
     ],
   },
   {

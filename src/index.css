@@ -56,13 +56,69 @@
   }
 }
 
+@keyframes signalFlowReverse {
+  to {
+    stroke-dashoffset: 24;
+  }
+}
+
+@keyframes fanSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes packetBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes wifiWavePulse {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 .animate-signal-flow {
   stroke-dasharray: 6 6;
   animation: signalFlow 0.8s linear infinite;
 }
 
+.animate-signal-flow-reverse {
+  stroke-dasharray: 6 6;
+  animation: signalFlowReverse 0.8s linear infinite;
+}
+
+.animate-fan-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fanSpin 0.7s linear infinite;
+}
+
+.animate-packet-bob {
+  animation: packetBob 1.4s ease-in-out infinite;
+}
+
+.animate-wifi-wave {
+  animation: wifiWavePulse 1.1s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-signal-flow {
+  .animate-signal-flow,
+  .animate-signal-flow-reverse,
+  .animate-fan-spin,
+  .animate-packet-bob,
+  .animate-wifi-wave {
     animation: none;
   }
 }

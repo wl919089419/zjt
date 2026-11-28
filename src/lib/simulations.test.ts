@@ -567,12 +567,13 @@ test('Assessment: Every lab has 6 progressive practice questions (2 basic/2 inte
   const { LAB_PRACTICE_QUESTIONS } = await import('./practiceData');
   const { evaluateLabMastery, evaluateOverallPracticeSummary } = await import('./practiceEngine');
 
-  assert.equal(SYLLABUS_MODULES.length, 14);
+  assert.equal(SYLLABUS_MODULES.length, 15);
   const tieredLabs = SYLLABUS_MODULES.filter((m) => !m.isSkeleton);
   const skeletonLabs = SYLLABUS_MODULES.filter((m) => m.isSkeleton);
-  assert.equal(tieredLabs.length, 14);
+  assert.equal(tieredLabs.length, 15);
   assert.equal(skeletonLabs.length, 0);
   assert.ok(SYLLABUS_MODULES.some((m) => m.id === 'python'));
+  assert.ok(SYLLABUS_MODULES.some((m) => m.id === 'pandas'));
 
   const seenIds = new Set<string>();
   for (const mod of tieredLabs) {
@@ -626,7 +627,7 @@ test('Assessment: Every lab has 6 progressive practice questions (2 basic/2 inte
   const overall = evaluateOverallPracticeSummary(LAB_PRACTICE_QUESTIONS, allRight);
   assert.equal(overall.masteredLabCount, 1);
   assert.equal(overall.totalCorrect, 6);
-  assert.equal(overall.totalQuestions, 84);
+  assert.equal(overall.totalQuestions, 90);
 });
 
 test('Real Exam Lab Engine: maps all 8 exam_lab_data.json modules with full visualization linkage, parses all 24 questions, grades accurately, and summarizes progress', async () => {
@@ -871,8 +872,8 @@ test('Animated Explanation Visualizer: builds multi-step domain visual sequences
   const qTree = EXAM_LAB_DATA.modules[2].typical_questions.find((q) => q.id === '2026-06-T7')!;
   assert.equal(viz.buildExamExplanationSequence(qTree, 'binary_tree').steps[0].visual.kind, 'binary_tree');
 
-  // All 84 lab practice questions across all 14 labs
-  assert.equal(LAB_PRACTICE_QUESTIONS.length, 84);
+  // All 90 lab practice questions across all 15 labs
+  assert.equal(LAB_PRACTICE_QUESTIONS.length, 90);
   const practiceKinds = new Set<string>();
   for (const pq of LAB_PRACTICE_QUESTIONS) {
     const seq = viz.buildPracticeExplanationSequence(pq);
@@ -969,6 +970,200 @@ test('Python Execution Visualizer: traces real exam Python code step-by-step and
   assert.ok(recTrace.steps.some((st) => st.callStack.length >= 4));
 });
 
+test('Exam Figures: all 27 bespoke question diagrams have valid IDs, connected graphs, non-empty tables/charts, and strict ASCII operators', async () => {
+  const { EXAM_LAB_DATA } = await import('./examLabEngine');
+  const { EXAM_QUESTION_FIGURES, getExamQuestionFigure, getAllExamFigureIds } = await import('./examFigures');
 
+  const validQuestionIds = new Set(
+    EXAM_LAB_DATA.modules.flatMap((m) => m.typical_questions.map((q) => q.id))
+  );
+  const figureIds = getAllExamFigureIds();
+  assert.ok(figureIds.length >= 27, `Expected >= 27 exam figures, got ${figureIds.length}`);
 
+  const kindsSeen = new Set<string>();
 
+  for (const id of figureIds) {
+    assert.ok(validQuestionIds.has(id), `Figure ID ${id} must exist in exam_lab_data.json`);
+    const spec = getExamQuestionFigure(id);
+    assert.ok(spec && spec === EXAM_QUESTION_FIGURES[id]);
+    assert.ok(spec.parts.length >= 1, `Figure ${id} must have at least 1 part`);
+
+    for (const part of spec.parts) {
+      kindsSeen.add(part.kind);
+      if (part.kind === 'flowchart') {
+        const nodeIds = new Set(part.nodes.map((n) => n.id));
+        assert.ok(part.nodes.length >= 3, `${id} flowchart must have >= 3 nodes`);
+        for (const n of part.nodes) {
+          assert.ok(!/[≠≤≥]/.test(n.label), `${id} flowchart node "${n.label}" must use ASCII operators`);
+        }
+        for (const e of part.edges) {
+          assert.ok(nodeIds.has(e.from), `${id} flowchart edge.from "${e.from}" missing`);
+          assert.ok(nodeIds.has(e.to), `${id} flowchart edge.to "${e.to}" missing`);
+        }
+      } else if (part.kind === 'binary_tree') {
+        const trees = [
+          ...(part.mainTree ? [part.mainTree] : []),
+          ...(part.optionTrees ?? []),
+        ];
+        assert.ok(trees.length >= 1, `${id} binary_tree must have at least one tree`);
+        for (const t of trees) {
+          const nodeIds = new Set(t.nodes.map((n) => n.id));
+          assert.ok(t.nodes.length >= 3, `${id} tree must have >= 3 nodes`);
+          for (const e of t.edges) {
+            assert.ok(nodeIds.has(e.from), `${id} tree edge.from "${e.from}" missing`);
+            assert.ok(nodeIds.has(e.to), `${id} tree edge.to "${e.to}" missing`);
+          }
+        }
+      } else if (part.kind === 'data_table') {
+        assert.ok(part.tables.length >= 1, `${id} data_table must have >= 1 table`);
+        for (const tbl of part.tables) {
+          assert.ok(tbl.headers.length >= 2, `${id} table "${tbl.title}" must have >= 2 columns`);
+          assert.ok(tbl.rows.length >= 1, `${id} table "${tbl.title}" must have >= 1 row`);
+        }
+      } else if (part.kind === 'line_chart') {
+        assert.ok(part.points.length >= 3, `${id} chart must have >= 3 points`);
+      } else if (part.kind === 'linked_graph') {
+        assert.ok(part.lanes.length >= 1, `${id} linked_graph must have >= 1 lane`);
+        for (const lane of part.lanes) {
+          const nodeIds = new Set(lane.nodes.map((n) => n.id));
+          assert.ok(lane.nodes.length >= 2, `${id} graph lane must have >= 2 nodes`);
+          for (const e of lane.edges) {
+            assert.ok(nodeIds.has(e.from), `${id} graph edge.from "${e.from}" missing`);
+            assert.ok(nodeIds.has(e.to), `${id} graph edge.to "${e.to}" missing`);
+          }
+        }
+      }
+    }
+  }
+
+  assert.ok(kindsSeen.has('flowchart'));
+  assert.ok(kindsSeen.has('binary_tree'));
+  assert.ok(kindsSeen.has('data_table'));
+  assert.ok(kindsSeen.has('line_chart'));
+  assert.ok(kindsSeen.has('linked_graph'));
+});
+
+test('Pandas Lab Engine: slicing traps, boolean filters, groupby/sort, data cleaning actions, and matplotlib code match Pandas semantics', async () => {
+  const pd = await import('./pandasLabEngine');
+
+  // 1. Dataset integrity
+  assert.equal(Object.keys(pd.PANDAS_DATASETS).length, 3);
+  const air = pd.PANDAS_DATASETS.air_quality.table;
+  const scores = pd.PANDAS_DATASETS.exam_scores.table;
+  assert.equal(air.rows.length, 8);
+  assert.equal(scores.rows.length, 8);
+
+  // 2. df[1:3] vs df.loc[1:3]
+  const sliceCmp = pd.comparePandasRowSlicing(scores, 1, 3);
+  assert.equal(sliceCmp.ilocSliceRows.length, 2);
+  assert.equal(sliceCmp.locSliceRows.length, 3);
+  assert.deepEqual(
+    sliceCmp.ilocSliceRows.map((r) => r.index),
+    [1, 2]
+  );
+  assert.deepEqual(
+    sliceCmp.locSliceRows.map((r) => r.index),
+    [1, 2, 3]
+  );
+
+  // 3. Compound boolean mask (&): 高三1班 & 信息 >= 45 -> 林舟(46), 沈言(48)
+  const filterRes = pd.applyBooleanFilter(
+    scores,
+    { column: '班级', op: '==', value: '高三1班' },
+    { logic: '&', clause: { column: '信息', op: '>=', value: '45' } }
+  );
+  assert.equal(filterRes.matchedCount, 2);
+  assert.equal(filterRes.filteredRows.length, 2);
+  assert.ok(filterRes.fullCode.includes('&'));
+  assert.ok(!/[≠≤≥]/.test(filterRes.fullCode));
+
+  // 4. GroupBy + Sort descending + TopN
+  const groupRes = pd.runGroupByAndSort(scores, '班级', '信息', 'mean', false, false, 2);
+  assert.equal(groupRes.buckets.length, 2);
+  assert.ok(groupRes.buckets[0].aggValue >= groupRes.buckets[1].aggValue);
+  assert.ok(groupRes.pythonCode.includes('as_index=False'));
+  assert.ok(groupRes.pythonCode.includes('ascending=False'));
+
+  // 5. Data cleaning pipeline: drop_duplicates, fillna_mean, dropna, add_total_col, drop_col
+  const dirty0 = pd.DIRTY_CLEANING_INITIAL_TABLE;
+  const dedup = pd.applyCleanAction(dirty0, { type: 'drop_duplicates' });
+  assert.equal(dedup.table.rows.length, dirty0.rows.length - 1);
+
+  const droppedNa = pd.applyCleanAction(dedup.table, { type: 'dropna' });
+  assert.ok(droppedNa.table.rows.length < dedup.table.rows.length);
+  for (const r of droppedNa.table.rows) {
+    for (const c of droppedNa.table.columns) {
+      assert.notEqual(r.cells[c], null);
+    }
+  }
+
+  const filledMean = pd.applyCleanAction(dedup.table, { type: 'fillna_mean' });
+  for (const r of filledMean.table.rows) {
+    assert.notEqual(r.cells['信息'], null);
+    assert.notEqual(r.cells['通用'], null);
+  }
+
+  const withTotal = pd.applyCleanAction(filledMean.table, { type: 'add_total_col' });
+  assert.ok(withTotal.table.columns.includes('总分'));
+  const droppedCol = pd.applyCleanAction(withTotal.table, { type: 'drop_col', column: '学号' });
+  assert.ok(!droppedCol.table.columns.includes('学号'));
+  assert.ok(droppedCol.pythonLine.includes('axis=1'));
+
+  // 6. Matplotlib code generator
+  const mplCode = pd.buildMatplotlibCode({
+    chartType: 'bar',
+    title: '各班信息平均分对比',
+    xLabel: '班级',
+    yLabel: '信息平均分',
+    showThreshold: true,
+    threshold: 42,
+    showLegend: true,
+    seriesLabel: '信息均分',
+  });
+  assert.ok(mplCode.includes('plt.bar('));
+  assert.ok(mplCode.includes('plt.axhline(y=42'));
+});
+
+test('IoT & B/S Flow Simulation: computes 10-bit ADC, generates 6 closed-loop stages, enforces threshold fan command, and appends SQLite rows cleanly', async () => {
+  const iot = await import('./iotFlowSimulation');
+
+  // 1. ADC sampling at 25.0℃ (mid-scale of 0..50℃ -> 1.65V, ~512)
+  const adcMid = iot.computeAdcSample(25.0);
+  assert.equal(adcMid.voltageV, 1.65);
+  assert.equal(adcMid.adcInt, 512);
+  assert.equal(adcMid.adcBinary, '1000000000');
+
+  // 2. Threshold boundary: strictly temp > threshold triggers FAN_ON
+  assert.equal(iot.evaluateFanCommand(30.5, 30.0), 'FAN_ON');
+  assert.equal(iot.evaluateFanCommand(30.0, 30.0), 'FAN_OFF');
+  assert.equal(iot.evaluateFanCommand(25.0, 30.0), 'FAN_OFF');
+
+  // 3. 6-stage closed loop payloads & directions
+  const hotStages = iot.buildIoTFlowStages(31.5, 30.0, '192.168.10.25');
+  assert.equal(hotStages.length, 6);
+  assert.equal(hotStages[0].direction, 'uplink');
+  assert.equal(hotStages[3].direction, 'internal');
+  assert.equal(hotStages[5].direction, 'downlink');
+  assert.ok(hotStages[1].packetPayload.includes('http://192.168.10.25:5000/upload?temp=31.5'));
+  assert.ok(hotStages[3].packetPayload.includes('FAN_ON'));
+  assert.ok(hotStages[5].packetBadge.includes('FAN_ON'));
+
+  const coolStages = iot.buildIoTFlowStages(25.0, 30.0, '192.168.10.25');
+  assert.ok(coolStages[5].packetBadge.includes('FAN_OFF'));
+
+  // 4. SQLite rolling table appends and respects maxRows
+  let rows = iot.buildInitialSqliteRecords(30.0);
+  assert.equal(rows.length, 2);
+  rows = iot.appendSqliteRecord(rows, 31.5, 30.0, 4);
+  assert.equal(rows.length, 3);
+  assert.equal(rows[2].temp, 31.5);
+  assert.equal(rows[2].fanCmd, 'FAN_ON');
+  rows = iot.appendSqliteRecord(rows, 24.0, 30.0, 4);
+  rows = iot.appendSqliteRecord(rows, 35.0, 30.0, 4);
+  assert.equal(rows.length, 4);
+  assert.equal(rows[3].id, 5);
+
+  // 5. Flask code lines strictly use ASCII operators
+  const joinedCode = iot.FLASK_CODE_LINES.join('\n');
+  assert.ok(!/[≠≤≥]/.test(joinedCode));
+});
