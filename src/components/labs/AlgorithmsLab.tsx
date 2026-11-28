@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Play, Pause, SkipForward, SkipBack, RotateCcw, Shuffle } from 'lucide-react';
+import { Play, Pause, SkipForward, SkipBack, RotateCcw, Shuffle, Sparkles, X } from 'lucide-react';
 import {
   generateBinarySearchSteps,
   generateBubbleSortSteps,
   generateSelectionSortSteps,
 } from '../../lib/itSimulations';
+import type { LabPresetPayload } from '../../lib/examLabEngine';
 
 type AlgoMode = 'binary' | 'bubble' | 'selection';
 
@@ -40,12 +41,79 @@ const PYTHON_SNIPPETS: Record<AlgoMode, string[]> = {
   ],
 };
 
-export function AlgorithmsLab() {
+const ALGO_GOALS: Record<
+  AlgoMode,
+  { goal: string; dataMeaning: string; watchPoint: string }
+> = {
+  binary: {
+    goal: '在已按升序排好的数组中快速查找目标值 key：每次取区间中点 m 比较，把查找范围缩小一半，大幅减少比较次数。',
+    dataMeaning: '柱状图中的升序数组 d 为待查找序列，右侧可输入要查找的目标值 key。',
+    watchPoint: '观察左右边界指针 i、j 与中点 m 的变化规律；若未找到，循环结束时必满足 i = j + 1（i 指向插入位置）。',
+  },
+  bubble: {
+    goal: '通过相邻元素两两比较并交换，每趟将当前未排序区间里的最小值（从右往左冒泡）顶到最前端，最终使整个数组升序排列。',
+    dataMeaning: '柱状图高度代表数组元素数值，支持点击随机打乱或载入历年真题数组。',
+    watchPoint: '观察外层循环 i 与内层扫描指针 j 的方向，体会每完成 1 趟就能确定 1 个元素的最终有序位置（绿色柱）。',
+  },
+  selection: {
+    goal: '每趟在未排序区间中打擂台找出最小值的下标 k，本趟扫描结束后再一次性与区间首元素 d[i] 交换，从而减少交换次数。',
+    dataMeaning: '柱状图高度代表待排序整数，程序仅在每趟结束且 k != i 时执行一次交换。',
+    watchPoint: '对比冒泡排序：选择排序比较次数相同，但每趟最多只交换 1 次，注意观察临时最小值下标 k 的追踪过程。',
+  },
+};
+
+interface AlgorithmsLabProps {
+  examPreset?: LabPresetPayload | null;
+  onClearPreset?: () => void;
+}
+
+function parseNumberList(raw: unknown): number[] {
+  if (Array.isArray(raw)) {
+    return raw.map(Number).filter((n) => Number.isFinite(n));
+  }
+  if (typeof raw === 'string') {
+    return raw
+      .replace(/\|/g, ',')
+      .split(/[,，\s]+/)
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isFinite(n));
+  }
+  return [];
+}
+
+export function AlgorithmsLab({ examPreset, onClearPreset }: AlgorithmsLabProps = {}) {
   const [algo, setAlgo] = useState<AlgoMode>('binary');
   const [rawArray, setRawArray] = useState<number[]>([3, 9, 15, 22, 31, 45, 58, 72]);
   const [searchKey, setSearchKey] = useState<number>(45);
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [activePresetNote, setActivePresetNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!examPreset) return;
+    const params = examPreset.presetParams;
+    setIsPlaying(false);
+    setStepIdx(0);
+
+    if (examPreset.examModuleId === 'binary_search') {
+      const nums = parseNumberList(params.array_data);
+      setAlgo('binary');
+      if (nums.length > 0) setRawArray(nums);
+      if (typeof params.key === 'number') setSearchKey(params.key);
+      const variant = typeof params.variant === 'string' ? ` · 变式：${params.variant}` : '';
+      setActivePresetNote(
+        `已载入真题「${examPreset.yearExam} ${examPreset.questionNo} · ${examPreset.questionTitle}」${variant}（已重置为第 0 步，可点击单步前进验证）`
+      );
+    } else if (examPreset.examModuleId === 'sorting_partition') {
+      const nums = parseNumberList(params.array_input);
+      setAlgo('bubble');
+      if (nums.length > 0) setRawArray(nums);
+      const algName = typeof params.algorithm === 'string' ? ` · 原题算法：${params.algorithm}` : '';
+      setActivePresetNote(
+        `已载入真题「${examPreset.yearExam} ${examPreset.questionNo} · ${examPreset.questionTitle}」${algName}（数组已同步并重置为第 0 步）`
+      );
+    }
+  }, [examPreset]);
 
   const steps = useMemo(() => {
     if (algo === 'binary') return generateBinarySearchSteps(rawArray, searchKey);
@@ -137,9 +205,53 @@ export function AlgorithmsLab() {
         </div>
 
         <div className="p-6 blueprint-grid space-y-6">
+          {activePresetNote && (
+            <div className="px-4 py-3 rounded-xl bg-blue-50 border border-blue-200 flex items-start justify-between gap-3 text-xs text-blue-900">
+              <div className="flex items-start gap-2 leading-relaxed">
+                <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <span>{activePresetNote}</span>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭真题载入提示"
+                onClick={() => {
+                  setActivePresetNote(null);
+                  onClearPreset?.();
+                }}
+                className="p-1 text-blue-600 hover:bg-blue-100 rounded"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Program Goal & Data Meaning Briefing */}
+          <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200/80 space-y-2 text-xs">
+            <div className="flex items-start gap-2 text-blue-950">
+              <span className="inline-block px-2 py-0.5 rounded bg-blue-700 text-white font-semibold shrink-0">
+                程序要实现的效果
+              </span>
+              <p className="leading-relaxed font-medium">{ALGO_GOALS[algo].goal}</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-slate-700">
+              <div className="bg-white/90 rounded-lg px-3 py-2 border border-blue-100 leading-relaxed">
+                <span className="font-semibold text-slate-900">测试数据含义：</span>
+                {ALGO_GOALS[algo].dataMeaning}
+              </div>
+              <div className="bg-white/90 rounded-lg px-3 py-2 border border-blue-100 leading-relaxed">
+                <span className="font-semibold text-slate-900">动画观察重点：</span>
+                {ALGO_GOALS[algo].watchPoint}
+              </div>
+            </div>
+          </div>
+
           {/* Bar Chart + Pointer Track */}
-          <div className="bg-white/95 border border-slate-200 rounded-xl p-5">
-            <div className="flex items-end justify-center gap-3 h-56 pt-6 pb-2">
+          <div className="bg-white/95 border border-slate-200 rounded-xl p-5 overflow-x-auto">
+            <div
+              className={`flex items-end justify-center h-56 pt-6 pb-2 ${
+                currentStep.array.length > 12 ? 'gap-1 min-w-[540px]' : 'gap-3'
+              }`}
+            >
               {currentStep.array.map((val, idx) => {
                 const isFound = currentStep.foundIndex === idx;
                 const isHighlighted = currentStep.highlightedIndices.includes(idx);
@@ -167,15 +279,18 @@ export function AlgorithmsLab() {
                   .filter(([, pIdx]) => pIdx === idx)
                   .map(([name]) => name);
 
-                const heightPct = Math.max(22, Math.round((val / maxVal) * 100));
+                const heightPct = Math.max(18, Math.round(((val + 1) / (maxVal + 1)) * 100));
+                const isDense = currentStep.array.length > 12;
 
                 return (
                   <div
                     key={idx}
-                    className="flex-1 max-w-[68px] h-full flex flex-col items-center justify-end"
+                    className={`flex-1 ${isDense ? 'max-w-[30px]' : 'max-w-[68px]'} h-full flex flex-col items-center justify-end`}
                   >
                     <div className="w-full flex flex-col items-center justify-end flex-1">
-                      <span className="text-xs font-mono font-semibold mb-1 tabular-nums text-slate-700">
+                      <span
+                        className={`${isDense ? 'text-[10px]' : 'text-xs'} font-mono font-semibold mb-1 tabular-nums text-slate-700`}
+                      >
                         {val}
                       </span>
                       <div
@@ -183,8 +298,8 @@ export function AlgorithmsLab() {
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
-                    <div className="text-[11px] font-mono text-slate-400 mt-1.5 tabular-nums">
-                      [{idx}]
+                    <div className={`${isDense ? 'text-[9px]' : 'text-[11px]'} font-mono text-slate-400 mt-1.5 tabular-nums`}>
+                      {isDense ? idx : `[${idx}]`}
                     </div>
                     <div className="h-5 mt-1 flex items-center justify-center gap-1">
                       {activePointers.map((ptr) => (

@@ -1,6 +1,26 @@
-import { ArrowLeft, CheckCircle2, Circle, BookOpen } from 'lucide-react';
+import { useMemo } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Circle,
+  BookOpen,
+  FlaskConical,
+  ClipboardCheck,
+  ArrowRight,
+  GraduationCap,
+} from 'lucide-react';
 import { LabId, SYLLABUS_MODULES } from '../lib/syllabusData';
+import { LAB_PRACTICE_QUESTIONS } from '../lib/practiceData';
+import { evaluateLabMastery } from '../lib/practiceEngine';
+import {
+  ExamProgressMap,
+  ExamQuestionStatus,
+  LabPresetPayload,
+  getExamModulesForLab,
+  getFrequencyBadgeForLab,
+} from '../lib/examLabEngine';
 import { EncodingLab } from './labs/EncodingLab';
+import { PythonLab } from './labs/PythonLab';
 import { AlgorithmsLab } from './labs/AlgorithmsLab';
 import { DataStructuresLab } from './labs/DataStructuresLab';
 import { BinaryTreeLab } from './labs/BinaryTreeLab';
@@ -10,18 +30,58 @@ import { MechanicsLab } from './labs/MechanicsLab';
 import { ControlSystemLab } from './labs/ControlSystemLab';
 import { ElectronicsLab } from './labs/ElectronicsLab';
 import { LogicGateLab } from './labs/LogicGateLab';
+import { TwoPointersWindowLab } from './labs/TwoPointersWindowLab';
+import { RecursionStateMachineLab } from './labs/RecursionStateMachineLab';
+import { StringCryptoDataLab } from './labs/StringCryptoDataLab';
+import { LabPracticePanel } from './LabPracticePanel';
+import { ExamRealPracticePanel } from './ExamRealPracticePanel';
+
+export type WorkspaceMode = 'lab' | 'practice' | 'exam';
 
 interface LabWorkspaceProps {
   activeLabId: LabId;
+  mode: WorkspaceMode;
+  onModeChange: (mode: WorkspaceMode) => void;
   masteredLabs: LabId[];
-  onSelectLab: (id: LabId) => void;
+  practiceAnswers: Record<string, number>;
+  examProgress: ExamProgressMap;
+  activeExamPreset: LabPresetPayload | null;
+  focusExamQuestionId: string | null;
+  onSelectAnswer: (questionId: string, optionIndex: number) => void;
+  onResetLabPractice: (labId: LabId) => void;
+  onUpdateExamProgress: (
+    questionId: string,
+    patch: {
+      status: ExamQuestionStatus;
+      selectedOption?: string;
+      inputs: string[];
+      submitted: boolean;
+      isAutoCorrect?: boolean;
+    }
+  ) => void;
+  onResetExamQuestion: (questionId: string) => void;
+  onLoadExamPreset: (payload: LabPresetPayload) => void;
+  onClearExamPreset: () => void;
+  onSelectLab: (id: LabId, targetMode?: WorkspaceMode) => void;
   onToggleMastered: (id: LabId) => void;
   onBackToOverview: () => void;
 }
 
 export function LabWorkspace({
   activeLabId,
+  mode,
+  onModeChange,
   masteredLabs,
+  practiceAnswers,
+  examProgress,
+  activeExamPreset,
+  focusExamQuestionId,
+  onSelectAnswer,
+  onResetLabPractice,
+  onUpdateExamProgress,
+  onResetExamQuestion,
+  onLoadExamPreset,
+  onClearExamPreset,
   onSelectLab,
   onToggleMastered,
   onBackToOverview,
@@ -29,22 +89,93 @@ export function LabWorkspace({
   const activeMod =
     SYLLABUS_MODULES.find((m) => m.id === activeLabId) ?? SYLLABUS_MODULES[0];
   const isMastered = masteredLabs.includes(activeMod.id);
+  const isSkeleton = Boolean(activeMod.isSkeleton);
 
   const itModules = SYLLABUS_MODULES.filter((m) => m.subject === 'it');
   const gtModules = SYLLABUS_MODULES.filter((m) => m.subject === 'gt');
+
+  const activeReport = useMemo(
+    () => evaluateLabMastery(activeMod.id, LAB_PRACTICE_QUESTIONS, practiceAnswers),
+    [activeMod.id, practiceAnswers]
+  );
+
+  const linkedExamModules = useMemo(
+    () => getExamModulesForLab(activeMod.id),
+    [activeMod.id]
+  );
+
+  const examStats = useMemo(() => {
+    let total = 0;
+    let mastered = 0;
+    let review = 0;
+    for (const mod of linkedExamModules) {
+      for (const q of mod.typical_questions) {
+        total += 1;
+        const st = examProgress[q.id]?.status;
+        if (st === 'mastered') mastered += 1;
+        else if (st === 'review') review += 1;
+      }
+    }
+    return { total, mastered, review };
+  }, [linkedExamModules, examProgress]);
+
+  const effectiveMode: WorkspaceMode =
+    mode === 'practice' && isSkeleton
+      ? 'exam'
+      : mode === 'exam' && linkedExamModules.length === 0
+        ? 'lab'
+        : mode;
 
   const renderLab = () => {
     switch (activeMod.id) {
       case 'encoding':
         return <EncodingLab />;
+      case 'python':
+        return <PythonLab />;
       case 'algorithms':
-        return <AlgorithmsLab />;
+        return (
+          <AlgorithmsLab
+            examPreset={activeExamPreset}
+            onClearPreset={onClearExamPreset}
+          />
+        );
       case 'datastructures':
-        return <DataStructuresLab />;
+        return (
+          <DataStructuresLab
+            examPreset={activeExamPreset}
+            onClearPreset={onClearExamPreset}
+          />
+        );
       case 'binarytree':
-        return <BinaryTreeLab />;
+        return (
+          <BinaryTreeLab
+            examPreset={activeExamPreset}
+            onClearPreset={onClearExamPreset}
+          />
+        );
       case 'network':
         return <NetworkLab />;
+      case 'two_pointers_window_interval':
+        return (
+          <TwoPointersWindowLab
+            examPreset={activeExamPreset}
+            onClearPreset={onClearExamPreset}
+          />
+        );
+      case 'recursion_statemachine_tournament':
+        return (
+          <RecursionStateMachineLab
+            examPreset={activeExamPreset}
+            onClearPreset={onClearExamPreset}
+          />
+        );
+      case 'string_crypto_data':
+        return (
+          <StringCryptoDataLab
+            examPreset={activeExamPreset}
+            onClearPreset={onClearExamPreset}
+          />
+        );
       case 'threeview':
         return <ThreeViewLab />;
       case 'mechanics':
@@ -60,7 +191,7 @@ export function LabWorkspace({
 
   return (
     <div className="space-y-6">
-      {/* Quick Lab Switcher Strip (Easy 1-click navigation between all 10 labs) */}
+      {/* Quick Lab Switcher Strip (All 14 Syllabus Labs with Exam-Frequency Badges) */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
@@ -72,36 +203,62 @@ export function LabWorkspace({
             返回考纲总览
           </button>
           <span className="text-xs text-slate-500">
-            点击下方专题按钮随时切换动态实验室
+            含历年真题模块的专题已标注考频徽章，并打通「真题实战·练一练」与实验台联动
           </span>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+        <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-blue-700 mr-1 whitespace-nowrap">信息技术：</span>
+            <span className="text-xs font-semibold text-blue-700 w-16 shrink-0 whitespace-nowrap">
+              信息技术：
+            </span>
             {itModules.map((m) => {
               const active = m.id === activeMod.id;
               const done = masteredLabs.includes(m.id);
+              const freqBadge = getFrequencyBadgeForLab(m.id);
               return (
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => onSelectLab(m.id)}
+                  onClick={() => onSelectLab(m.id, 'lab')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-blue-700 text-white border-blue-700'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-400'
+                      : m.isSkeleton
+                        ? 'bg-slate-50/70 text-slate-700 border-dashed border-slate-300 hover:border-blue-400'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-400'
                   }`}
                 >
-                  {done && <CheckCircle2 className={`w-3 h-3 ${active ? 'text-blue-200' : 'text-emerald-600'}`} />}
-                  {m.shortTitle}
+                  {done && (
+                    <CheckCircle2
+                      className={`w-3 h-3 ${active ? 'text-blue-200' : 'text-emerald-600'}`}
+                    />
+                  )}
+                  <span>{m.shortTitle}</span>
+                  {freqBadge && (
+                    <span
+                      className={`text-[10px] font-semibold px-1 py-0.5 rounded leading-none ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : freqBadge.tone === 'red'
+                            ? 'bg-red-50 text-red-700'
+                            : freqBadge.tone === 'amber'
+                              ? 'bg-amber-50 text-amber-800'
+                              : 'bg-blue-50 text-blue-700'
+                      }`}
+                    >
+                      {freqBadge.shortLabel}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-semibold text-teal-700 mr-1 whitespace-nowrap">通用技术：</span>
+            <span className="text-xs font-semibold text-teal-700 w-16 shrink-0 whitespace-nowrap">
+              通用技术：
+            </span>
             {gtModules.map((m) => {
               const active = m.id === activeMod.id;
               const done = masteredLabs.includes(m.id);
@@ -109,14 +266,18 @@ export function LabWorkspace({
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => onSelectLab(m.id)}
+                  onClick={() => onSelectLab(m.id, 'lab')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-teal-700 text-white border-teal-700'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-teal-400'
                   }`}
                 >
-                  {done && <CheckCircle2 className={`w-3 h-3 ${active ? 'text-teal-200' : 'text-emerald-600'}`} />}
+                  {done && (
+                    <CheckCircle2
+                      className={`w-3 h-3 ${active ? 'text-teal-200' : 'text-emerald-600'}`}
+                    />
+                  )}
                   {m.shortTitle}
                 </button>
               );
@@ -125,56 +286,258 @@ export function LabWorkspace({
         </div>
       </div>
 
-      {/* Active Module Title & Mastery Toggle Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* Active Module Title, Mode Switcher (实验台 vs 练一练 vs 真题实战), & Mastery Toggle */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
-            <span className={activeMod.subject === 'it' ? 'font-semibold text-blue-700' : 'font-semibold text-teal-700'}>
+            <span
+              className={
+                activeMod.subject === 'it'
+                  ? 'font-semibold text-blue-700'
+                  : 'font-semibold text-teal-700'
+              }
+            >
               {activeMod.subjectLabel}
             </span>
             <span aria-hidden="true">·</span>
             <span>{activeMod.book}</span>
             <span aria-hidden="true">·</span>
             <span>{activeMod.examWeight}</span>
+            {!isSkeleton && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-medium text-slate-700">
+                  掌握度：{activeReport.levelLabel} ({activeReport.masteryPercent}%)
+                </span>
+              </>
+            )}
+            {linkedExamModules.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-medium text-blue-700">
+                  高考真题：{examStats.mastered}/{examStats.total} 已掌握
+                </span>
+              </>
+            )}
           </div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             {activeMod.title}
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onToggleMastered(activeMod.id)}
-          className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto ${
-            isMastered
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-              : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          {isMastered ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          ) : (
-            <Circle className="w-4 h-4 text-slate-400" />
-          )}
-          {isMastered ? '已标记掌握' : '标记本节已掌握'}
-        </button>
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2.5 self-start lg:self-auto shrink-0">
+          {/* Mode Switcher */}
+          <div
+            className="inline-flex flex-wrap lg:flex-nowrap items-center gap-1 p-1 bg-slate-200/80 rounded-lg"
+            role="tablist"
+            aria-label="当前专题学习模式"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveMode === 'lab'}
+              onClick={() => onModeChange('lab')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                effectiveMode === 'lab'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <FlaskConical className="w-3.5 h-3.5" />
+              {isSkeleton ? '实验骨架与参数' : '动态实验台'}
+            </button>
+
+            {!isSkeleton && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveMode === 'practice'}
+                onClick={() => onModeChange('practice')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  effectiveMode === 'practice'
+                    ? activeMod.subject === 'it'
+                      ? 'bg-blue-700 text-white shadow-xs'
+                      : 'bg-teal-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <ClipboardCheck className="w-3.5 h-3.5" />
+                <span>
+                  练一练 ({activeReport.correctCount}/{activeReport.totalCount})
+                </span>
+              </button>
+            )}
+
+            {linkedExamModules.length > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveMode === 'exam'}
+                onClick={() => onModeChange('exam')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  effectiveMode === 'exam'
+                    ? 'bg-blue-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>
+                  真题实战·练一练 ({examStats.mastered}/{examStats.total})
+                </span>
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onToggleMastered(activeMod.id)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+              isMastered
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {isMastered ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            ) : (
+              <Circle className="w-4 h-4 text-slate-400" />
+            )}
+            {isMastered ? '已掌握' : '标记掌握'}
+          </button>
+        </div>
       </div>
 
-      {/* Main Dynamic Visualization Lab */}
-      <div>{renderLab()}</div>
+      {/* Main Content */}
+      {effectiveMode === 'lab' && (
+        <>
+          <div>{renderLab()}</div>
 
-      {/* Concise High-Frequency Exam Keypoints Deck */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <BookOpen className="w-4 h-4 text-slate-500" />
-          <span>浙江选考核心考点速记</span>
-        </div>
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
-          {activeMod.keypoints.map((point, idx) => (
-            <li key={idx}>{point}</li>
-          ))}
-        </ul>
-      </section>
+          {/* Inline Call-to-Practice Strip */}
+          {!isSkeleton && (
+            <section className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="text-sm font-semibold text-slate-900">
+                  学完「{activeMod.shortTitle}」了？立刻做一套练习检验掌握程度
+                </div>
+                <p className="text-xs text-slate-500">
+                  阶梯练一练当前进度：{activeReport.levelLabel} · 答对 {activeReport.correctCount}/
+                  {activeReport.totalCount} 题
+                  {linkedExamModules.length > 0 &&
+                    ` ｜ 高考真题库已关联 ${examStats.total} 道原题（支持参数一键载入实验台）`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+                {linkedExamModules.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onModeChange('exam');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    刷历年高考真题 ({examStats.mastered}/{examStats.total})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onModeChange('practice');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-white rounded-lg transition-colors whitespace-nowrap ${
+                    activeMod.subject === 'it'
+                      ? 'bg-blue-700 hover:bg-blue-800'
+                      : 'bg-teal-700 hover:bg-teal-800'
+                  }`}
+                >
+                  进入本节练一练
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* Linked Real-Exam Core Principles Deck (for reused labs mapped to exam_lab_data.json) */}
+          {!isSkeleton && linkedExamModules.length > 0 && (
+            <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <GraduationCap className="w-4 h-4 text-blue-700" />
+                  <span>2015–2026 高考真题核心规律（关联模型库）</span>
+                </div>
+                <span className="text-xs text-slate-500">
+                  {linkedExamModules.map((m) => m.module_name).join(' / ')}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {linkedExamModules.map((mod) => (
+                  <div
+                    key={mod.id}
+                    className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900">{mod.module_name}</span>
+                      <span className="text-[11px] font-medium text-blue-700">
+                        {mod.exam_frequency.level}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      {mod.exam_frequency.recent_trend}
+                    </p>
+                    <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-disc pl-4">
+                      {mod.core_principles.map((p, idx) => (
+                        <li key={idx}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Existing High-Frequency Exam Keypoints Deck (Preserved Intact) */}
+          {!isSkeleton && (
+            <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <BookOpen className="w-4 h-4 text-slate-500" />
+                <span>浙江选考核心考点速记</span>
+              </div>
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
+                {activeMod.keypoints.map((point, idx) => (
+                  <li key={idx}>{point}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+
+      {effectiveMode === 'practice' && !isSkeleton && (
+        <LabPracticePanel
+          labId={activeMod.id}
+          labTitle={activeMod.title}
+          subject={activeMod.subject}
+          answers={practiceAnswers}
+          onSelectAnswer={onSelectAnswer}
+          onResetLabPractice={onResetLabPractice}
+          onBackToLab={() => onModeChange('lab')}
+        />
+      )}
+
+      {effectiveMode === 'exam' && linkedExamModules.length > 0 && (
+        <ExamRealPracticePanel
+          modules={linkedExamModules}
+          progressMap={examProgress}
+          onUpdateProgress={onUpdateExamProgress}
+          onResetQuestion={onResetExamQuestion}
+          onLoadPresetToLab={onLoadExamPreset}
+          focusQuestionId={focusExamQuestionId}
+        />
+      )}
     </div>
   );
 }
+

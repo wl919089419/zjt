@@ -1,21 +1,32 @@
-import { ArrowRight, CheckCircle2, Search } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowRight, CheckCircle2, ClipboardCheck, GraduationCap, Search } from 'lucide-react';
+import { useState, useMemo } from 'react';
 import { LabId, SYLLABUS_MODULES, SubjectCategory } from '../lib/syllabusData';
+import { LAB_PRACTICE_QUESTIONS } from '../lib/practiceData';
+import { evaluateLabMastery, evaluateOverallPracticeSummary } from '../lib/practiceEngine';
+import {
+  ExamProgressMap,
+  getExamModulesForLab,
+  getFrequencyBadgeForLab,
+  summarizeExamProgress,
+} from '../lib/examLabEngine';
+import { WorkspaceMode } from './LabWorkspace';
 
 interface OverviewViewProps {
   subjectFilter: 'all' | SubjectCategory;
   onSubjectFilterChange: (next: 'all' | SubjectCategory) => void;
   masteredLabs: LabId[];
-  onOpenLab: (id: LabId) => void;
-  onOpenQuiz: () => void;
+  practiceAnswers: Record<string, number>;
+  examProgress: ExamProgressMap;
+  onOpenLab: (id: LabId, mode?: WorkspaceMode) => void;
 }
 
 export function OverviewView({
   subjectFilter,
   onSubjectFilterChange,
   masteredLabs,
+  practiceAnswers,
+  examProgress,
   onOpenLab,
-  onOpenQuiz,
 }: OverviewViewProps) {
   const [query, setQuery] = useState('');
 
@@ -31,12 +42,25 @@ export function OverviewView({
     return matchSubject && matchQuery;
   });
 
+  const itTotal = SYLLABUS_MODULES.filter((m) => m.subject === 'it').length;
+  const gtTotal = SYLLABUS_MODULES.filter((m) => m.subject === 'gt').length;
+
   const itMastered = SYLLABUS_MODULES.filter(
     (m) => m.subject === 'it' && masteredLabs.includes(m.id)
   ).length;
   const gtMastered = SYLLABUS_MODULES.filter(
     (m) => m.subject === 'gt' && masteredLabs.includes(m.id)
   ).length;
+
+  const overallPractice = useMemo(
+    () => evaluateOverallPracticeSummary(LAB_PRACTICE_QUESTIONS, practiceAnswers),
+    [practiceAnswers]
+  );
+
+  const examSummary = useMemo(
+    () => summarizeExamProgress(examProgress),
+    [examProgress]
+  );
 
   return (
     <div className="space-y-10">
@@ -50,23 +74,23 @@ export function OverviewView({
             把枯燥的技术选考考纲，变成可拖拽、可单步调试的动态实验
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
-            紧扣浙江新高考技术考纲重难点：从二进制位权、Python 对分查找、数组模拟链表与二叉树遍历，到 3D 正投影三视图、构件受力分析、闭环控制与三极管电子电路，一站式交互理解核心原理。
+            紧扣浙江新高考技术考纲重难点：专为信息技术核心难点打造 Python 语法与数据结构可视化实验室，覆盖算法、链表、二叉树与三视图、受力、电子电路等全部专题，且每个实验均配备由易到难的“练一练”即时诊断掌握度。
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => onOpenLab('algorithms')}
+              onClick={() => onOpenLab('python', 'lab')}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              进入动态实验室
+              进入 Python 语法与数据结构实验台
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={onOpenQuiz}
+              onClick={() => onOpenLab('threeview', 'lab')}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              选考真题实战演练
+              体验通用技术 3D 三视图
             </button>
           </div>
         </div>
@@ -74,27 +98,33 @@ export function OverviewView({
         {/* Clean 4-column Progress & Syllabus Summary Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8 pt-6 border-t border-slate-200/80">
           <div>
-            <div className="text-xs text-slate-500">考纲动态实验覆盖</div>
+            <div className="text-xs text-slate-500">考纲动态实验与真题模型</div>
             <div className="text-2xl font-mono font-bold text-slate-900 tabular-nums mt-1">
-              10 <span className="text-xs font-sans font-normal text-slate-500">个核心专题</span>
+              {SYLLABUS_MODULES.length}{' '}
+              <span className="text-xs font-sans font-normal text-slate-500">
+                个专题 · {examSummary.total} 道真题
+              </span>
             </div>
           </div>
           <div>
             <div className="text-xs text-slate-500">信息技术掌握进度</div>
             <div className="text-2xl font-mono font-bold text-blue-700 tabular-nums mt-1">
-              {itMastered} / 5
+              {itMastered} / {itTotal}
             </div>
           </div>
           <div>
             <div className="text-xs text-slate-500">通用技术掌握进度</div>
             <div className="text-2xl font-mono font-bold text-teal-700 tabular-nums mt-1">
-              {gtMastered} / 5
+              {gtMastered} / {gtTotal}
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-500">总计已掌握专题</div>
+            <div className="text-xs text-slate-500">练一练 & 高考真题掌握</div>
             <div className="text-2xl font-mono font-bold text-slate-900 tabular-nums mt-1">
-              {masteredLabs.length} / {SYLLABUS_MODULES.length}
+              {overallPractice.averageMasteryPercent}%{' '}
+              <span className="text-xs font-sans font-normal text-slate-500">
+                (真题 {examSummary.mastered}/{examSummary.total})
+              </span>
             </div>
           </div>
         </div>
@@ -103,12 +133,16 @@ export function OverviewView({
       {/* Filter Toolbar & Syllabus Grid */}
       <section className="space-y-5" aria-label="浙江省技术选考动态实验目录">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start" role="tablist" aria-label="学科筛选">
+          <div
+            className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start"
+            role="tablist"
+            aria-label="学科筛选"
+          >
             {(
               [
-                ['all', '全部考纲 (10)'],
-                ['it', '信息技术 (5)'],
-                ['gt', '通用技术 (5)'],
+                ['all', `全部考纲 (${SYLLABUS_MODULES.length})`],
+                ['it', `信息技术 (${itTotal})`],
+                ['gt', `通用技术 (${gtTotal})`],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -134,7 +168,7 @@ export function OverviewView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索知识点，如：三极管、链表、三视图..."
+              placeholder="搜索知识点，如：Python、切片、链表、三视图..."
               aria-label="搜索考纲知识点"
               className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-blue-600"
             />
@@ -144,20 +178,38 @@ export function OverviewView({
         {filteredModules.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-2">
             <div className="text-sm font-medium text-slate-800">未找到匹配的知识点</div>
-            <p className="text-xs text-slate-500">请尝试搜索“二叉树”、“对分查找”、“受力”或“555”</p>
+            <p className="text-xs text-slate-500">请尝试搜索“Python”、“切片”、“二叉树”、“受力”或“555”</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredModules.map((mod, idx) => {
               const isMastered = masteredLabs.includes(mod.id);
               const isIT = mod.subject === 'it';
+              const isSkeleton = Boolean(mod.isSkeleton);
+              const report = evaluateLabMastery(mod.id, LAB_PRACTICE_QUESTIONS, practiceAnswers);
+              const linkedExamMods = getExamModulesForLab(mod.id);
+              const freqBadge = getFrequencyBadgeForLab(mod.id);
+
+              let examTotal = 0;
+              let examMastered = 0;
+              for (const em of linkedExamMods) {
+                for (const q of em.typical_questions) {
+                  examTotal += 1;
+                  if (examProgress[q.id]?.status === 'mastered') examMastered += 1;
+                }
+              }
+
               return (
                 <article
                   key={mod.id}
-                  className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-colors"
+                  className={`bg-white border rounded-xl p-6 flex flex-col justify-between transition-colors ${
+                    isSkeleton
+                      ? 'border-dashed border-slate-300 hover:border-blue-400'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
                 >
                   <div className="space-y-3">
-                    {/* Unboxed clean metadata line (Zero-Pill Discipline) */}
+                    {/* Unboxed clean metadata line */}
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 text-slate-500 truncate">
                         <span className={isIT ? 'font-semibold text-blue-700' : 'font-semibold text-teal-700'}>
@@ -165,13 +217,47 @@ export function OverviewView({
                         </span>
                         <span aria-hidden="true">·</span>
                         <span className="truncate">{mod.book}</span>
+                        {freqBadge && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span
+                              className={`font-semibold whitespace-nowrap ${
+                                freqBadge.tone === 'red'
+                                  ? 'text-red-700'
+                                  : freqBadge.tone === 'amber'
+                                    ? 'text-amber-700'
+                                    : 'text-blue-700'
+                              }`}
+                            >
+                              {freqBadge.shortLabel}
+                            </span>
+                          </>
+                        )}
                       </div>
-                      {isMastered && (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium whitespace-nowrap shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1 font-medium whitespace-nowrap shrink-0 ${
+                          isMastered || report.level === 'mastered'
+                            ? 'text-emerald-700'
+                            : isSkeleton
+                              ? examMastered > 0
+                                ? 'text-blue-700'
+                                : 'text-slate-500'
+                              : report.answeredCount > 0
+                                ? 'text-blue-700'
+                                : 'text-slate-400'
+                        }`}
+                      >
+                        {(isMastered || report.level === 'mastered') && (
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          已掌握
-                        </span>
-                      )}
+                        )}
+                        {isSkeleton
+                          ? `骨架 · 真题 ${examMastered}/${examTotal}`
+                          : isMastered && report.level !== 'mastered'
+                            ? `已掌握 · 练一练 ${report.correctCount}/${report.totalCount}`
+                            : report.answeredCount > 0
+                              ? `${report.levelLabel} · ${report.correctCount}/${report.totalCount}`
+                              : '练一练 未测试'}
+                      </span>
                     </div>
 
                     <h2 className="text-lg font-semibold text-slate-900 leading-snug">
@@ -181,21 +267,45 @@ export function OverviewView({
                     <p className="text-sm text-slate-600 leading-relaxed">{mod.summary}</p>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs text-slate-500">{mod.examWeight}</span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenLab(mod.id)}
-                      aria-label={`进入「${mod.title}」动态实验`}
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                        isIT
-                          ? 'text-blue-700 hover:text-blue-900'
-                          : 'text-teal-700 hover:text-teal-900'
-                      }`}
-                    >
-                      开始动态实验
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-3.5">
+                      {examTotal > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenLab(mod.id, 'exam')}
+                          aria-label={`进入「${mod.title}」真题实战`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-900 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <GraduationCap className="w-3.5 h-3.5" />
+                          真题 ({examMastered}/{examTotal})
+                        </button>
+                      )}
+                      {!isSkeleton && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenLab(mod.id, 'practice')}
+                          aria-label={`进入「${mod.title}」练一练`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <ClipboardCheck className="w-3.5 h-3.5" />
+                          练一练 ({report.correctCount}/{report.totalCount})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onOpenLab(mod.id, 'lab')}
+                        aria-label={`进入「${mod.title}」动态实验`}
+                        className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                          isIT
+                            ? 'text-blue-700 hover:text-blue-900'
+                            : 'text-teal-700 hover:text-teal-900'
+                        }`}
+                      >
+                        {isSkeleton ? '查看实验骨架' : '开始动态实验'}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

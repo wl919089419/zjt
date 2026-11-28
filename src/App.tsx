@@ -1,22 +1,54 @@
-import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Menu, X, BookMarked } from 'lucide-react';
 import { LabId, SubjectCategory } from './lib/syllabusData';
+import { LAB_PRACTICE_QUESTIONS } from './lib/practiceData';
+import { evaluateLabMastery } from './lib/practiceEngine';
+import {
+  ExamProgressMap,
+  ExamQuestionStatus,
+  LabPresetPayload,
+  summarizeExamProgress,
+} from './lib/examLabEngine';
 import { OverviewView } from './components/OverviewView';
-import { LabWorkspace } from './components/LabWorkspace';
-import { QuizView } from './components/QuizView';
+import { LabWorkspace, WorkspaceMode } from './components/LabWorkspace';
+import { ExamProgressDrawer } from './components/ExamProgressDrawer';
 
-type AppPage = 'overview' | 'lab' | 'quiz';
+type AppPage = 'overview' | 'lab';
 
-const STORAGE_KEY = 'zjt_mastered_labs_v1';
+const MASTERED_STORAGE_KEY = 'zjt_mastered_labs_v1';
+const PRACTICE_STORAGE_KEY = 'zjt_practice_answers_v1';
+const EXAM_PROGRESS_STORAGE_KEY = 'zjt_exam_practice_progress_v1';
 
 function loadMasteredLabs(): LabId[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(MASTERED_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as LabId[]) : [];
   } catch {
     return [];
+  }
+}
+
+function loadPracticeAnswers(): Record<string, number> {
+  try {
+    const raw = window.localStorage.getItem(PRACTICE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function loadExamProgress(): ExamProgressMap {
+  try {
+    const raw = window.localStorage.getItem(EXAM_PROGRESS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as ExamProgressMap) : {};
+  } catch {
+    return {};
   }
 }
 
@@ -29,23 +61,95 @@ export default function App() {
     return 'overview';
   });
   const [subjectFilter, setSubjectFilter] = useState<'all' | SubjectCategory>('all');
-  const [activeLabId, setActiveLabId] = useState<LabId>('algorithms');
+  const [activeLabId, setActiveLabId] = useState<LabId>('python');
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('lab');
   const [masteredLabs, setMasteredLabs] = useState<LabId[]>(() => loadMasteredLabs());
+  const [practiceAnswers, setPracticeAnswers] = useState<Record<string, number>>(() =>
+    loadPracticeAnswers()
+  );
+  const [examProgress, setExamProgress] = useState<ExamProgressMap>(() => loadExamProgress());
+  const [activeExamPreset, setActiveExamPreset] = useState<LabPresetPayload | null>(null);
+  const [focusExamQuestionId, setFocusExamQuestionId] = useState<string | null>(null);
+  const [progressDrawerOpen, setProgressDrawerOpen] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+
+  const examSummary = useMemo(() => summarizeExamProgress(examProgress), [examProgress]);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(masteredLabs));
+      window.localStorage.setItem(MASTERED_STORAGE_KEY, JSON.stringify(masteredLabs));
     } catch {
       // Ignore storage quota errors
     }
   }, [masteredLabs]);
 
-  const openLab = (labId: LabId) => {
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceAnswers));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [practiceAnswers]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(EXAM_PROGRESS_STORAGE_KEY, JSON.stringify(examProgress));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [examProgress]);
+
+  const openLab = (labId: LabId, targetMode: WorkspaceMode = 'lab') => {
+    if (labId !== activeLabId) {
+      setActiveExamPreset(null);
+      setFocusExamQuestionId(null);
+    }
     setActiveLabId(labId);
+    setWorkspaceMode(targetMode);
     setPage('lab');
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleUpdateExamProgress = (
+    questionId: string,
+    patch: {
+      status: ExamQuestionStatus;
+      selectedOption?: string;
+      inputs: string[];
+      submitted: boolean;
+      isAutoCorrect?: boolean;
+    }
+  ) => {
+    setExamProgress((prev) => ({
+      ...prev,
+      [questionId]: {
+        ...patch,
+        updatedAt: Date.now(),
+      },
+    }));
+  };
+
+  const handleResetExamQuestion = (questionId: string) => {
+    setExamProgress((prev) => {
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
+  };
+
+  const handleLoadExamPreset = (payload: LabPresetPayload) => {
+    setActiveExamPreset(payload);
+    setWorkspaceMode('lab');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleJumpToExamQuestion = (labId: LabId, questionId: string) => {
+    setActiveLabId(labId);
+    setWorkspaceMode('exam');
+    setFocusExamQuestionId(questionId);
+    setPage('lab');
+    setMobileMenuOpen(false);
   };
 
   const toggleMastered = (labId: LabId) => {
@@ -54,14 +158,38 @@ export default function App() {
     );
   };
 
+  const handleSelectAnswer = (questionId: string, optionIndex: number) => {
+    setPracticeAnswers((prev) => {
+      const next = { ...prev, [questionId]: optionIndex };
+      const q = LAB_PRACTICE_QUESTIONS.find((item) => item.id === questionId);
+      if (q) {
+        const report = evaluateLabMastery(q.labId, LAB_PRACTICE_QUESTIONS, next);
+        if (report.level === 'mastered') {
+          setMasteredLabs((mPrev) => (mPrev.includes(q.labId) ? mPrev : [...mPrev, q.labId]));
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleResetLabPractice = (labId: LabId) => {
+    const labQuestionIds = new Set(
+      LAB_PRACTICE_QUESTIONS.filter((q) => q.labId === labId).map((q) => q.id)
+    );
+    setPracticeAnswers((prev) => {
+      const next: Record<string, number> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (!labQuestionIds.has(k)) {
+          next[k] = v;
+        }
+      }
+      return next;
+    });
+  };
+
   const goToOverview = (filter: 'all' | SubjectCategory) => {
     setSubjectFilter(filter);
     setPage('overview');
-    setMobileMenuOpen(false);
-  };
-
-  const goToQuiz = () => {
-    setPage('quiz');
     setMobileMenuOpen(false);
   };
 
@@ -119,22 +247,36 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={goToQuiz}
+              onClick={() => openLab('python', 'lab')}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                page === 'quiz'
+                page === 'lab' && activeLabId === 'python'
                   ? 'border-blue-700 text-slate-900'
                   : 'border-transparent hover:text-slate-900'
               }`}
             >
-              真题演练
+              Python 语法
             </button>
           </nav>
 
-          {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
+          {/* Zone 3: Global Exam Progress Drawer + Primary Action + Mobile Menu */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => openLab(activeLabId)}
+              onClick={() => setProgressDrawerOpen(true)}
+              aria-label="打开错题本与真题刷题进度"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <BookMarked className="w-3.5 h-3.5 text-blue-700" />
+              <span>错题本</span>
+              <span className="font-mono text-[11px] text-slate-600 tabular-nums">
+                {examSummary.review > 0
+                  ? `${examSummary.review}待复盘`
+                  : `${examSummary.mastered}/${examSummary.total}`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openLab(activeLabId, 'lab')}
               className="px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               开始实验
@@ -180,10 +322,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={goToQuiz}
-              className="text-left px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
+              onClick={() => openLab('python', 'lab')}
+              className="text-left px-3 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50 rounded-lg"
             >
-              真题演练
+              Python 语法与数据结构
             </button>
           </nav>
         )}
@@ -196,29 +338,49 @@ export default function App() {
             subjectFilter={subjectFilter}
             onSubjectFilterChange={setSubjectFilter}
             masteredLabs={masteredLabs}
+            practiceAnswers={practiceAnswers}
+            examProgress={examProgress}
             onOpenLab={openLab}
-            onOpenQuiz={goToQuiz}
           />
         )}
 
         {page === 'lab' && (
           <LabWorkspace
             activeLabId={activeLabId}
+            mode={workspaceMode}
+            onModeChange={setWorkspaceMode}
             masteredLabs={masteredLabs}
+            practiceAnswers={practiceAnswers}
+            examProgress={examProgress}
+            activeExamPreset={activeExamPreset}
+            focusExamQuestionId={focusExamQuestionId}
+            onSelectAnswer={handleSelectAnswer}
+            onResetLabPractice={handleResetLabPractice}
+            onUpdateExamProgress={handleUpdateExamProgress}
+            onResetExamQuestion={handleResetExamQuestion}
+            onLoadExamPreset={handleLoadExamPreset}
+            onClearExamPreset={() => setActiveExamPreset(null)}
             onSelectLab={openLab}
             onToggleMastered={toggleMastered}
             onBackToOverview={() => goToOverview('all')}
           />
         )}
-
-        {page === 'quiz' && <QuizView onJumpToLab={openLab} />}
       </main>
+
+      {/* Global Exam Wrong-Question Notebook & Progress Drawer */}
+      <ExamProgressDrawer
+        open={progressDrawerOpen}
+        onClose={() => setProgressDrawerOpen(false)}
+        progressMap={examProgress}
+        onJumpToQuestion={handleJumpToExamQuestion}
+        onResetAllExamProgress={() => setExamProgress({})}
+      />
 
       {/* Quiet Editorial Footer */}
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <span>浙技通 · 浙江省普通高中技术选考动态可视化学习实验室</span>
-          <span>覆盖信息技术（必修1/2、选必1）与通用技术（技术与设计1/2、电子控制技术）</span>
+          <span>覆盖信息技术（Python 语法、数据结构与历年真题模型）与通用技术（三视图、受力与电子控制）</span>
         </div>
       </footer>
     </div>

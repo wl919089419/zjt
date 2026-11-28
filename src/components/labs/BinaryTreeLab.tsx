@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Play, Pause, SkipBack, SkipForward, RotateCcw, PenTool } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, RotateCcw, PenTool, Sparkles, X } from 'lucide-react';
 import { analyzeBinaryTree, generateContourTraceSteps, ContourSide } from '../../lib/itSimulations';
+import type { LabPresetPayload } from '../../lib/examLabEngine';
 
 const DEFAULT_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
@@ -30,12 +31,67 @@ function getContourPoint(nodeIdx: number, side: ContourSide): { x: number; y: nu
   return { x: p.x + 31, y: p.y };
 }
 
-export function BinaryTreeLab() {
+interface BinaryTreeLabProps {
+  examPreset?: LabPresetPayload | null;
+  onClearPreset?: () => void;
+}
+
+function buildCompleteTreeFromInorder(nodeCount: number, inorderStr?: string): (string | null)[] {
+  const n = Math.max(1, Math.min(7, nodeCount));
+  const slots: (string | null)[] = Array.from({ length: 7 }, (_, i) =>
+    i < n ? DEFAULT_LABELS[i] : null
+  );
+  if (!inorderStr || inorderStr.length < n) return slots;
+  // Fill active slots in inorder sequence so inorder traversal yields exact inorderStr
+  const inorderIndices: number[] = [];
+  const walk = (idx: number) => {
+    if (idx >= n) return;
+    walk(2 * idx + 1);
+    inorderIndices.push(idx);
+    walk(2 * idx + 2);
+  };
+  walk(0);
+  inorderIndices.forEach((slotIdx, pos) => {
+    slots[slotIdx] = inorderStr[pos] ?? DEFAULT_LABELS[slotIdx];
+  });
+  return slots;
+}
+
+export function BinaryTreeLab({ examPreset, onClearPreset }: BinaryTreeLabProps = {}) {
   const [nodes, setNodes] = useState<(string | null)[]>(['A', 'B', 'C', 'D', 'E', null, 'G']);
   const [traversal, setTraversal] = useState<TraversalType>('inorder');
   const [contourMode, setContourMode] = useState<boolean>(true);
   const [animStep, setAnimStep] = useState<number>(-1);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [activePresetNote, setActivePresetNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!examPreset || examPreset.examModuleId !== 'binary_tree') return;
+    const params = examPreset.presetParams;
+    setIsPlaying(false);
+    setAnimStep(0);
+
+    const tLabel = typeof params.traversal_type === 'string' ? params.traversal_type : '';
+    if (tLabel.includes('前序')) setTraversal('preorder');
+    else if (tLabel.includes('后序')) setTraversal('postorder');
+    else setTraversal('inorder');
+
+    const buildMode = typeof params.build_mode === 'string' ? params.build_mode : '';
+    if (buildMode.includes('还原') && params.inorder_str === 'abcd' && params.postorder_str === 'dcba') {
+      // 4-level right-skewed tree a->b->c->d; 3-level canvas maps a(0)->b(2)->c(6) cleanly
+      setNodes(['a', null, 'b', null, null, null, 'c']);
+      setActivePresetNote(
+        `已载入真题「${examPreset.yearExam} ${examPreset.questionNo} · ${examPreset.questionTitle}」（单边右斜树 a→b→c→d，当前 3 层画布已展示前 3 层 a(0)→b(2)→c(6)，已重置至第 0 步）`
+      );
+    } else {
+      const count = typeof params.node_count === 'number' ? params.node_count : 5;
+      const inStr = typeof params.inorder_str === 'string' ? params.inorder_str : undefined;
+      setNodes(buildCompleteTreeFromInorder(count, inStr));
+      setActivePresetNote(
+        `已载入真题「${examPreset.yearExam} ${examPreset.questionNo} · ${examPreset.questionTitle}」（${count} 节点完全二叉树${inStr ? `，中序 ${inStr}` : ''}，已重置至第 0 步，可单步播放验证）`
+      );
+    }
+  }, [examPreset]);
 
   const metrics = analyzeBinaryTree(nodes);
   const isContourActive = contourMode && traversal !== 'levelorder';
@@ -203,6 +259,26 @@ export function BinaryTreeLab() {
         </div>
 
         <div className="p-6 blueprint-grid space-y-5">
+          {activePresetNote && (
+            <div className="px-4 py-3 rounded-xl bg-blue-50 border border-blue-200 flex items-start justify-between gap-3 text-xs text-blue-900">
+              <div className="flex items-start gap-2 leading-relaxed">
+                <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <span>{activePresetNote}</span>
+              </div>
+              <button
+                type="button"
+                aria-label="关闭真题载入提示"
+                onClick={() => {
+                  setActivePresetNote(null);
+                  onClearPreset?.();
+                }}
+                className="p-1 text-blue-600 hover:bg-blue-100 rounded"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Interactive SVG Tree with Optional Euler Contour ("划线法") Overlay */}
           <div className="bg-white/95 border border-slate-200 rounded-xl p-4 space-y-2.5">
             {isContourActive && (

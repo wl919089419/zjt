@@ -2,10 +2,14 @@ export type SubjectCategory = 'it' | 'gt';
 
 export type LabId =
   | 'encoding'
+  | 'python'
   | 'algorithms'
   | 'datastructures'
   | 'binarytree'
   | 'network'
+  | 'two_pointers_window_interval'
+  | 'recursion_statemachine_tournament'
+  | 'string_crypto_data'
   | 'threeview'
   | 'mechanics'
   | 'control'
@@ -22,6 +26,7 @@ export interface SyllabusModule {
   summary: string;
   examWeight: string;
   keypoints: string[];
+  isSkeleton?: boolean;
 }
 
 export const SYLLABUS_MODULES: SyllabusModule[] = [
@@ -39,6 +44,22 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
       '1 字节 (Byte) = 8 位 (bit)；ASCII 码占 1 字节，GB2312 汉字编码占 2 字节。',
       '未经压缩的位图容量 = 水平像素 × 垂直像素 × 颜色位深 ÷ 8（单位：Byte）。',
       '未经压缩的音频容量 = 采样频率 × 量化位数 × 声道数 × 时间 ÷ 8（单位：Byte）。',
+    ],
+  },
+  {
+    id: 'python',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '必修1 & 选必1《Python 编程核心》',
+    title: 'Python 语法与核心数据结构可视化实验台',
+    shortTitle: 'Python 语法',
+    summary: '专为攻克信息技术最大难点打造：可视化拆解切片正负下标、// 与 % 易错运算、list/tuple/dict/set 四大容器、浅拷贝陷阱、二维列表遍历、循环控制与递归调用栈。',
+    examWeight: '全卷基石 · 渗透选择与编程 20+ 分',
+    keypoints: [
+      '切片 s[start:end:step] 遵循“含头不含尾”，step < 0 时从右向左切（如 s[::-1] 实现倒序）；正下标 0..n-1 与负下标 -n..-1 对应同一位置。',
+      'Python 整数除法 // 向负无穷方向向下取整（-7 // 2 == -4），取余满足 a == (a // b) * b + (a % b)（故 -7 % 2 == 1）。',
+      '列表 list 可变（赋值 b = a 共享同一内存，需用 a[:] 或 copy() 拷贝），元组 tuple 不可变（单元素需写 (5,)），字典 dict 适合 O(1) 计数统计，集合 set 自动去重。',
+      '二维列表初始化切忌 [[0]*3]*2（各行指向同一列表），应使用列表推导式 [[0]*3 for _ in range(2)]；递归函数必须具备明确的结束条件（基线条件）防止无限压栈。',
     ],
   },
   {
@@ -100,6 +121,51 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
       'B/S 架构只需浏览器即可访问，维护升级集中在服务器端；C/S 架构需安装专用客户端。',
       'Flask Web 路由通过 @app.route("/path") 响应客户端 HTTP GET/POST 请求并读写数据库。',
       '判断两台主机是否在同一局域网：将各自 IP 与子网掩码逐位进行逻辑“与”运算，比较网络号是否相同。',
+    ],
+  },
+  {
+    id: 'two_pointers_window_interval',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '选必1《算法与程序进阶》',
+    title: '双指针、滑动窗口与区间调度',
+    shortTitle: '滑动窗口调度',
+    summary: '覆盖 2024–2026 选考压轴与学考大题高频模型：变长/定长滑动窗口、实验室预约动态时间轴冲突检测与贪心活动选择区间图。',
+    examWeight: '高频压轴 · 2024-2026 选考大题主力',
+    keypoints: [
+      '变长滑动窗口双指针均单向移动，长度 n 的序列最坏执行 2n-1 次循环体，复杂度 O(n)。',
+      '贪心活动选择按结束时间升序遍历，满足起点 f >= 上一选中终点 t 即入选。',
+      '动态时间轴维护 [时间点, 并发占用数]，先插结束点再插开始点以避免下标偏移误判。',
+    ],
+  },
+  {
+    id: 'recursion_statemachine_tournament',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '选必1《算法思想与建模》',
+    title: '递归、状态机与擂台法',
+    shortTitle: '递归与状态机',
+    summary: '专攻分叉递归调用树计数、递归回溯逆序拼接、擂台法不等式边界推理及物联网传感器连续 k 次防抖状态机。',
+    examWeight: '中高频必考 · 每卷稳定 1~2 题',
+    keypoints: [
+      '递归总调用次数等于递归调用树总节点数（含最外层初次调用）。',
+      '擂台法维护全局最大值下标 m 与末次落败位 r，则 r 之后元素必然均 >= a[m] > a[r]。',
+      '传感器防抖状态机需同时维护 last、cnt 与 sent，仅当 cnt == k 且 code != sent 时触发发送。',
+    ],
+  },
+  {
+    id: 'string_crypto_data',
+    subject: 'it',
+    subjectLabel: '信息技术',
+    book: '必修1 & 选必1《文本与数据分析》',
+    title: '字符串处理、加解密与数据分析',
+    shortTitle: '字符串与数据',
+    summary: '整合子序列分段标记与逆向原地扩容加密、定长滑动分词词频排行、模运算加解密及 Pandas 布尔筛选与折线图统计。',
+    examWeight: '高频必考 · 学考核心 + 选考综合',
+    keypoints: [
+      '定长分词循环起点为 range(len(line) - wlen + 1)，子串为 line[i:i+wlen]。',
+      '数组多点插入标记采用“先离线记录分段 segs、再末尾扩容并倒序回填”防止覆盖未读数据。',
+      'Pandas 布尔筛选语法为 df[df["列名"] == "值"]，配合 .mean() 与 plt.plot() 完成可视化。',
     ],
   },
   {
@@ -177,262 +243,5 @@ export const SYLLABUS_MODULES: SyllabusModule[] = [
       '浙江选考 555 铁律：4 脚为低电平强制复位（接 0V 时 3 脚强制输出 0）；6 脚>2/3 且 2 脚>1/3 时 3 脚出 0 且 7 脚导通接地；2 脚<1/3 时 3 脚出 1 且 7 脚悬空；介于两者之间保持原态。',
       '与非门两输入端短接（或一端接高电平 1）可等效为非门；区间控制可有效防止执行器在临界点附近频繁启停。',
     ],
-  },
-];
-
-export interface QuizQuestion {
-  id: string;
-  subject: SubjectCategory;
-  labId: LabId;
-  title: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-export const EXAM_QUIZ_QUESTIONS: QuizQuestion[] = [
-  {
-    id: 'q1',
-    subject: 'it',
-    labId: 'encoding',
-    title: '十进制数 197 转换为二进制数后，其最低位和最高位依次是，且对应的十六进制数为？',
-    options: [
-      '最低位 1，最高位 1，十六进制 C5H',
-      '最低位 0，最高位 1，十六进制 C4H',
-      '最低位 1，最高位 0，十六进制 B5H',
-      '最低位 1，最高位 1，十六进制 D5H',
-    ],
-    correctIndex: 0,
-    explanation: '197 = 128 + 64 + 4 + 1 = (11000101)₂。四位合一：1100 对应 C，0101 对应 5，故为 C5H。',
-  },
-  {
-    id: 'q2',
-    subject: 'it',
-    labId: 'encoding',
-    title: '一幅未经压缩的 1024 × 768 像素、24 位真彩色 BMP 图像，其存储容量约为？',
-    options: ['768 KB', '1.5 MB', '2.25 MB', '18 MB'],
-    correctIndex: 2,
-    explanation: '存储量 = 1024 × 768 × 24 ÷ 8 Byte = 1024 × 768 × 3 Byte = 2304 KB = 2.25 MB。',
-  },
-  {
-    id: 'q3',
-    subject: 'it',
-    labId: 'algorithms',
-    title: '对升序数组 d = [3, 9, 15, 22, 31, 45, 58, 72] 执行标准对分查找 key = 22，依次访问的中点元素值是？',
-    options: ['22', '31 → 9 → 15 → 22', '22 → 15', '31 → 15 → 22'],
-    correctIndex: 0,
-    explanation: 'i=0, j=7 时，第一次 m = (0 + 7) // 2 = 3，恰好 d[3] == 22，仅需比较 1 次即命中！',
-  },
-  {
-    id: 'q4',
-    subject: 'it',
-    labId: 'datastructures',
-    title: '某栈的入栈序列为 A, B, C, D（入栈过程中允许随时出栈），下列哪个出栈序列是不可能得到的？',
-    options: ['B, A, D, C', 'C, B, D, A', 'D, B, C, A', 'A, C, B, D'],
-    correctIndex: 2,
-    explanation: '若 D 最先出栈，说明 A, B, C, D 已依次全部入栈，此时栈顶从上到下依次为 C, B, A，接下来只能 C 先于 B 出栈，不可能出现 D, B, C, A。',
-  },
-  {
-    id: 'q5',
-    subject: 'it',
-    labId: 'binarytree',
-    title: '某二叉树共有 7 个节点，其中度为 2 的节点有 3 个，则该二叉树的叶子节点个数为？',
-    options: ['2 个', '3 个', '4 个', '5 个'],
-    correctIndex: 2,
-    explanation: '根据二叉树重要性质 n₀ = n₂ + 1，已知 n₂ = 3，则叶子节点数 n₀ = 3 + 1 = 4 个。',
-  },
-  {
-    id: 'q6',
-    subject: 'it',
-    labId: 'network',
-    title: '某主机 IP 为 192.168.10.25，子网掩码为 255.255.255.0，则下列哪个 IP 与该主机处于同一子网？',
-    options: ['192.168.11.25', '192.168.10.188', '192.169.10.25', '10.168.10.25'],
-    correctIndex: 1,
-    explanation: 'IP 与 255.255.255.0 按位与后网络号为 192.168.10.0，只有 192.168.10.188 的网络号同样为 192.168.10.0。',
-  },
-  {
-    id: 'q7',
-    subject: 'gt',
-    labId: 'threeview',
-    title: '在绘制机械零件三视图时，若形体背面存在一个从前方完全看不见的竖直凹槽，则在主视图中该凹槽的两条边界线应画为？',
-    options: ['粗实线', '细虚线', '细点画线', '不绘制'],
-    correctIndex: 1,
-    explanation: '根据机械制图国家标准，不可见轮廓线应绘制为细虚线；只有与前方可见轮廓线完全重合时才用粗实线覆盖。',
-  },
-  {
-    id: 'q8',
-    subject: 'gt',
-    labId: 'mechanics',
-    title: '在连杆快速夹紧机构中，两端采用销轴铰接且杆身中间不承受外力的中间连杆，在向下压紧工件时主要受力形式是？',
-    options: ['受弯曲', '受压', '受扭转', '受剪切'],
-    correctIndex: 1,
-    explanation: '两端铰接且中间不受力的直杆为二力杆，只受沿轴线方向的拉力或压力；压紧工件时受到两端挤压，故主要受压。',
-  },
-  {
-    id: 'q9',
-    subject: 'gt',
-    labId: 'control',
-    title: '在电热水箱自动恒温闭环控制系统中，下列哪一项属于该系统的“干扰因素”？',
-    options: [
-      '用户将目标水温从 60℃ 调高至 75℃',
-      '向水箱中突然倒入一桶冷水',
-      '温度传感器损坏断路',
-      '加热管通电发热',
-    ],
-    correctIndex: 1,
-    explanation: '设定值调整属于输入量变化，元件故障不属于正常干扰，倒入冷水是引起被控量（水温）变化的外部干扰因素。',
-  },
-  {
-    id: 'q10',
-    subject: 'gt',
-    labId: 'electronics',
-    title: '在三极管驱动直流继电器的电子控制电路中，与继电器线圈反向并联的二极管的主要作用是？',
-    options: [
-      '增大流过继电器线圈的电流',
-      '防止电源正负极接反',
-      '在三极管截止瞬间提供泄放回路，保护三极管不被自感电动势击穿',
-      '将交流电整流为直流电',
-    ],
-    correctIndex: 2,
-    explanation: '该二极管称为续流保护二极管，当三极管由导通转为截止时，线圈产生的反向感应电动势通过二极管形成闭合回路消耗能量，保护三极管。',
-  },
-  {
-    id: 'q11',
-    subject: 'gt',
-    labId: 'electronics',
-    title: '如图所示分压电路：负温度系数热敏电阻 Rt 接在电源正极与基极之间（上支路），可调电位器 Rp 接在基极与地之间（下支路），NPN 管导通时启动风扇降温。若希望在“更低温度”就提前启动风扇，应如何调节 Rp？',
-    options: ['调大 Rp 的阻值', '调小 Rp 的阻值', '增大电源电压并调小 Rp', '保持 Rp 不变'],
-    correctIndex: 0,
-    explanation: '温度更低时，NTC 热敏电阻 Rt 阻值更大。为了依然能使基极电位 Vb = Vcc × Rp / (Rt + Rp) 达到 0.7V 导通，必须相应调大下支路 Rp 的阻值。',
-  },
-  {
-    id: 'q12',
-    subject: 'gt',
-    labId: 'logic',
-    title: '某温室降温系统采用 555 区间控制电路：高于 30℃ 开启风机，低于 24℃ 关闭风机。当温度从 32℃ 逐渐下降至 27℃ 时，风机的状态是？',
-    options: ['立即关闭', '保持开启运行', '高速与低速交替', '无法确定'],
-    correctIndex: 1,
-    explanation: '在双阈值迟滞区间 [24℃, 30℃] 内，电路输出保持原状态不变。温度从 32℃（已开启）降至 27℃ 仍未跌破 24℃，故保持开启。',
-  },
-  {
-    id: 'q13',
-    subject: 'gt',
-    labId: 'electronics',
-    title: '用两只普通硅二极管构成「线与」钳位电路（阳极均接上拉公共点 P，阴极分别接输入 A 和 B）。当 A 接 +6V、B 接 0V 时，公共点 P 的电位及逻辑电平是？',
-    options: [
-      '约 6.0V，高电平 (1)',
-      '约 0.7V，低电平 (0)',
-      '约 3.0V，不确定电平',
-      '约 5.3V，高电平 (1)',
-    ],
-    correctIndex: 1,
-    explanation: '输入 B 为 0V 使对应硅二极管正向导通，将公共点 P 的电位拉低并钳位在 0V + 0.7V = 0.7V，故 P 点呈低电平 (0)。',
-  },
-  {
-    id: 'q14',
-    subject: 'gt',
-    labId: 'electronics',
-    title: '关于硅型 PNP 三极管（发射极接 +6V 电源，集电极经负载电阻接地），下列说法正确的是？',
-    options: [
-      '符号中发射极箭头向外指，高电位输入导通',
-      '符号中发射极箭头向内指，低电位输入（Vb ≤ 5.3V）导通，饱和时集电极呈高电平',
-      '饱和导通时集电极电位被拉低至约 0.2V',
-      '截止时集电极电位等于电源电压 +6V',
-    ],
-    correctIndex: 1,
-    explanation: 'PNP 三极管发射极箭头向内，要求 Ve > Vb 约 0.7V（低电位触发导通）；饱和时 E-C 近似短接，集电极被拉高至约 5.8V（高电平）。',
-  },
-  {
-    id: 'q15',
-    subject: 'gt',
-    labId: 'electronics',
-    title: '测得某 NPN 硅三极管三个电极对地电位分别为 Vb = 0.7V、Ve = 0V、Vc = 0.2V，则该三极管当前处于什么工作状态？',
-    options: ['截止状态', '放大状态', '饱和导通状态', '已击穿损坏'],
-    correctIndex: 2,
-    explanation: '此时 Vbe = 0.7V（发射结正偏），且 Vbc = Vb - Vc = +0.5V > 0（集电结也正偏），Vce = 0.2V，符合典型的饱和导通状态（相当于开关闭合）。',
-  },
-  {
-    id: 'q16',
-    subject: 'gt',
-    labId: 'electronics',
-    title: '在「NPN 前级 + PNP 后级」两级级联开关电路中（NPN 集电极直接驱动 PNP 基极），当最前端输入为高电平时，NPN 集电极与 PNP 集电极的电平依次为？',
-    options: [
-      '低电平、高电平',
-      '高电平、低电平',
-      '高电平、高电平',
-      '低电平、低电平',
-    ],
-    correctIndex: 0,
-    explanation: '前端高电平使 NPN 饱和导通，其集电极被拉低为低电平（高入低出）；该低电平送入后级 PNP 基极，使 PNP 也饱和导通，其集电极被拉高为高电平（低入高出）。',
-  },
-  {
-    id: 'q17',
-    subject: 'gt',
-    labId: 'logic',
-    title: '在电源电压 Vcc = 6V 的 NE555 集成电路（5 脚悬空）中，若将 4 脚强制复位端接 +6V，并将 2 脚和 6 脚连在一起输入 4.8V 电压，则 3 脚输出与 7 脚放电端的状态分别是？',
-    options: [
-      '3 脚输出高电平，7 脚悬空（截止）',
-      '3 脚输出低电平，7 脚内部导通接地',
-      '3 脚保持原状态，7 脚悬空（截止）',
-      '3 脚输出低电平，7 脚悬空（截止）',
-    ],
-    correctIndex: 1,
-    explanation: '5 脚悬空时，内部三个 5kΩ 电阻将基准分压定为 1/3 Vcc = 2V、2/3 Vcc = 4V。输入 4.8V > 4V（高于上限 2/3 Vcc），3 脚输出低电平 (0)，同时内部放电三极管饱和导通，7 脚相当于直接接地。',
-  },
-  {
-    id: 'q18',
-    subject: 'it',
-    labId: 'datastructures',
-    title: '使用二维列表 a = [[val, next], ...] 对已按升序排列的链表执行「原地去重」操作：当发现 a[p][0] == a[q][0]（其中 q = a[p][1]）时，执行 a[p][1] = a[q][1] 删去节点 q 后，下一步指针 p 应当？',
-    options: [
-      '立即执行 p = a[p][1] 后移一位',
-      '保持 p 不动，继续拿 p 与新的后继 a[p][1] 比较',
-      '将 p 重置回 head 重新扫描',
-      '立即结束 while 循环',
-    ],
-    correctIndex: 1,
-    explanation: '这是浙江选考高频易错陷阱！若链表中存在连续 3 个及以上相同值（如 15→15→15），删去第一个重复节点后必须保持 p 不动，才能继续检验并删去后续连续重复节点。',
-  },
-  {
-    id: 'q19',
-    subject: 'it',
-    labId: 'binarytree',
-    title: '使用「划线法（逆时针紧贴二叉树外轮廓一笔画）」快速手算二叉树遍历序列时，当画笔依次绕过节点的左侧、正下方、右侧时，分别对应哪三种遍历序列的记录时机？',
-    options: [
-      '左侧→中序，正下方→前序，右侧→后序',
-      '左侧→前序，正下方→中序，右侧→后序',
-      '左侧→后序，正下方→中序，右侧→前序',
-      '左侧→前序，正下方→后序，右侧→中序',
-    ],
-    correctIndex: 1,
-    explanation: '划线法标准口诀为「左前、下中、右后」：第一次擦过节点左侧记录前序（根左右），绕过左子树擦过正下方记录中序（左根右），绕完右子树擦过右侧记录后序（左右根）。',
-  },
-  {
-    id: 'q20',
-    subject: 'it',
-    labId: 'datastructures',
-    title: '某有序链表节点结构为 a[i] = [数据值, 个数, next指针]，初始链表为 1(1个) → 1(1个) → 1(1个) → 3(1个)。执行相同数据合并计数后，最终链表包含的节点数据与个数依次为？',
-    options: [
-      '1(个数2) → 1(个数1) → 3(个数1)',
-      '1(个数3) → 3(个数1)',
-      '1(个数1) → 3(个数1)',
-      '3(个数4)',
-    ],
-    correctIndex: 1,
-    explanation: '相邻数据值相同时先累加个数 a[p][1] += a[nxt][1] 再断链 a[p][2] = a[nxt][2] 且指针 p 保持不动，从而连续 3 个 1 全部合并为 [1, 3]，最终得到 1(个数3) → 3(个数1)。',
-  },
-  {
-    id: 'q21',
-    subject: 'gt',
-    labId: 'threeview',
-    title: '对于顶部为半圆弧、内部开有水平贯穿圆孔的“半圆拱通孔耳座”，在绘制其标准机械三视图并标注尺寸时，下列说法正确的是？',
-    options: [
-      '顶部半圆弧标注直径 Φ，内部完整圆孔标注半径 R',
-      '顶部半圆弧标注半径 R，内部完整圆孔标注直径 Φ，且俯视图与左视图中的圆孔边界均画细虚线并配细点画线中心线',
-      '半圆弧与两侧竖直面相切处应画一条水平粗实线表示切线',
-      '左视图中无法体现水平圆孔的上下位置，无需画线',
-    ],
-    correctIndex: 1,
-    explanation: '国标规定：≤180° 圆弧标半径 R，整圆标直径 Φ；圆弧与直线平滑相切处不画交线；内部贯通圆孔在另外两视图中被实体遮挡，必须画成对细虚线并在对称轴处画细点画线！',
   },
 ];

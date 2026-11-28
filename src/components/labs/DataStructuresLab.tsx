@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plus, Trash2, ArrowRight, CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Plus, Trash2, ArrowRight, CheckCircle2, XCircle, RotateCcw, Sparkles, X } from 'lucide-react';
 import {
   ArrayLinkedListState,
   traverseArrayLinkedList,
@@ -8,6 +8,7 @@ import {
   validateStackPopSequence,
 } from '../../lib/itSimulations';
 import { LinkedListAlgoPanel } from './LinkedListAlgoPanel';
+import type { LabPresetPayload } from '../../lib/examLabEngine';
 
 type DsMode = 'linkedlist-algos' | 'linkedlist-sandbox' | 'stack' | 'queue';
 
@@ -20,8 +21,14 @@ const INITIAL_LIST: ArrayLinkedListState = {
   ],
 };
 
-export function DataStructuresLab() {
+interface DataStructuresLabProps {
+  examPreset?: LabPresetPayload | null;
+  onClearPreset?: () => void;
+}
+
+export function DataStructuresLab({ examPreset, onClearPreset }: DataStructuresLabProps = {}) {
   const [mode, setMode] = useState<DsMode>('linkedlist-algos');
+  const [activePresetNote, setActivePresetNote] = useState<string | null>(null);
 
   // 1. Free Sandbox Linked List state
   const [listState, setListState] = useState<ArrayLinkedListState>(INITIAL_LIST);
@@ -32,7 +39,7 @@ export function DataStructuresLab() {
   );
 
   // 2. Stack LIFO validator state
-  const pushOrder = ['A', 'B', 'C', 'D'];
+  const [pushOrder, setPushOrder] = useState<string[]>(['A', 'B', 'C', 'D']);
   const [targetPopStr, setTargetPopStr] = useState<string>('C,B,D,A');
   const targetPopArr = targetPopStr
     .split(/[,，\s]+/)
@@ -54,6 +61,73 @@ export function DataStructuresLab() {
   const [qTail, setQTail] = useState<number>(3);
   const [nextTaskNum, setNextTaskNum] = useState<number>(4);
   const [queueMsg, setQueueMsg] = useState<string>('当前队列有 3 个元素，满足先进先出 (FIFO)');
+
+  useEffect(() => {
+    if (!examPreset) return;
+    const params = examPreset.presetParams;
+
+    if (examPreset.examModuleId === 'linked_list') {
+      setMode('linkedlist-sandbox');
+      const rawNodes = Array.isArray(params.nodes) ? params.nodes : [];
+      const headVal = typeof params.head === 'number' ? params.head : 0;
+      if (rawNodes.length > 0) {
+        const mappedNodes = rawNodes.map((row: unknown) => {
+          if (Array.isArray(row) && row.length >= 3) {
+            const [start, end, next] = row;
+            return {
+              data: start === -1 && end === -1 ? '哑头' : `${start}~${end}`,
+              next: Number(next),
+            };
+          }
+          if (Array.isArray(row) && row.length >= 2) {
+            return { data: String(row[0]), next: Number(row[1]) };
+          }
+          return { data: String(row), next: -1 };
+        });
+        setListState({ head: headVal, nodes: mappedNodes });
+        setInsertTarget(headVal);
+        const modeText = typeof params.mode === 'string' ? params.mode : '链表模拟';
+        const extraPid = params.new_pid !== undefined ? ` · 新到达 pid=${params.new_pid}` : '';
+        setLastOpNote(`已载入真题静态链表（模式：${modeText}${extraPid}），可点击节点删除或观察下方物理数组表与指针域变化。`);
+        setActivePresetNote(
+          `已载入真题「${examPreset.yearExam} ${examPreset.questionNo} · ${examPreset.questionTitle}」（模式：${modeText}${extraPid}，已重置初始状态）`
+        );
+      }
+    } else if (examPreset.examModuleId === 'stack_queue') {
+      const modeText = typeof params.mode === 'string' ? params.mode : '';
+      if (modeText.includes('队列') || modeText.includes('缓冲')) {
+        setMode('queue');
+        const seq =
+          typeof params.input_seq === 'string'
+            ? params.input_seq.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean)
+            : ['D1', 'D2', 'D3', 'D4'];
+        const slots: (string | null)[] = Array.from({ length: queueCap }, (_, i) => seq[i] ?? null);
+        setQueueSlots(slots);
+        setQHead(0);
+        setQTail(Math.min(seq.length, queueCap - 1));
+        setNextTaskNum(seq.length + 1);
+        setQueueMsg(`已载入真题缓冲队列 [${seq.join(', ')}]，可点击「出队」模拟网络恢复后的 FIFO 上传顺序。`);
+        setActivePresetNote(
+          `已载入真题「${examPreset.yearExam} ${examPreset.questionNo} · ${examPreset.questionTitle}」（已切至循环队列并载入初始序列）`
+        );
+      } else {
+        setMode('stack');
+        if (typeof params.input_seq === 'string') {
+          const seq = params.input_seq.split(/[,，\s]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
+          if (seq.length > 0) {
+            setPushOrder(seq);
+            setTargetPopStr(
+              seq.join(',') === '1,2,3,4,5,6,7' ? '1,4,3,7,6,5,2' : [...seq].reverse().join(',')
+            );
+          }
+        }
+        const rpnExtra = typeof params.rpn_expr === 'string' ? ` · 后缀式：${params.rpn_expr}` : '';
+        setActivePresetNote(
+          `已载入真题「${examPreset.yearExam} ${examPreset.questionNo} · ${examPreset.questionTitle}」${rpnExtra}（已切至栈动态校验台）`
+        );
+      }
+    }
+  }, [examPreset]);
 
   const order = traverseArrayLinkedList(listState);
 
@@ -142,6 +216,26 @@ export function DataStructuresLab() {
           涵盖选必1链表插入、删除、去重、相同数据合并计数、归并、排序全套 Python 代码模板
         </span>
       </div>
+
+      {activePresetNote && (
+        <div className="px-4 py-3 rounded-xl bg-blue-50 border border-blue-200 flex items-start justify-between gap-3 text-xs text-blue-900">
+          <div className="flex items-start gap-2 leading-relaxed">
+            <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+            <span>{activePresetNote}</span>
+          </div>
+          <button
+            type="button"
+            aria-label="关闭真题载入提示"
+            onClick={() => {
+              setActivePresetNote(null);
+              onClearPreset?.();
+            }}
+            className="p-1 text-blue-600 hover:bg-blue-100 rounded"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {mode === 'linkedlist-algos' ? (
         <LinkedListAlgoPanel />
@@ -278,7 +372,7 @@ export function DataStructuresLab() {
                   <div className="bg-white/95 border border-slate-200 rounded-xl p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                       <div className="text-xs text-slate-600">
-                        固定入栈序列：<strong className="font-mono text-slate-900">A → B → C → D</strong>
+                        当前入栈序列：<strong className="font-mono text-slate-900">{pushOrder.join(' → ')}</strong>
                       </div>
                       <div
                         className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
