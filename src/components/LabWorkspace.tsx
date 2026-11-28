@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -8,6 +8,8 @@ import {
   ClipboardCheck,
   ArrowRight,
   GraduationCap,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { LabId, SYLLABUS_MODULES } from '../lib/syllabusData';
 import { LAB_PRACTICE_QUESTIONS } from '../lib/practiceData';
@@ -90,6 +92,7 @@ export function LabWorkspace({
     SYLLABUS_MODULES.find((m) => m.id === activeLabId) ?? SYLLABUS_MODULES[0];
   const isMastered = masteredLabs.includes(activeMod.id);
   const isSkeleton = Boolean(activeMod.isSkeleton);
+  const [mobileSwitcherOpen, setMobileSwitcherOpen] = useState(false);
 
   const itModules = SYLLABUS_MODULES.filter((m) => m.subject === 'it');
   const gtModules = SYLLABUS_MODULES.filter((m) => m.subject === 'gt');
@@ -190,9 +193,140 @@ export function LabWorkspace({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Quick Lab Switcher Strip (All 14 Syllabus Labs with Exam-Frequency Badges) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+    <div className="space-y-4 sm:space-y-6">
+      {/* Mobile Compact Lab Switcher (Reclaims ~300px above the fold on smartphones) */}
+      <div className="md:hidden bg-white border border-slate-200 rounded-xl p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onBackToOverview}
+            className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 min-h-[36px]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            考纲
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileSwitcherOpen((v) => !v)}
+            aria-expanded={mobileSwitcherOpen}
+            className="flex-1 min-w-0 inline-flex items-center justify-between gap-2 px-3 py-1.5 min-h-[38px] text-xs font-semibold text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+          >
+            <span className="truncate">
+              切换专题：
+              <span className={activeMod.subject === 'it' ? 'text-blue-700' : 'text-teal-700'}>
+                {activeMod.shortTitle}
+              </span>
+            </span>
+            {mobileSwitcherOpen ? (
+              <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+            )}
+          </button>
+        </div>
+
+        {/* Single-row swipeable quick-jump strip when collapsed */}
+        {!mobileSwitcherOpen && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {SYLLABUS_MODULES.map((m) => {
+              const active = m.id === activeMod.id;
+              const isIT = m.subject === 'it';
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onSelectLab(m.id, 'lab')}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? isIT
+                        ? 'bg-blue-700 text-white border-blue-700'
+                        : 'bg-teal-700 text-white border-teal-700'
+                      : 'bg-slate-50 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {m.shortTitle}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Expanded Categorized Lab Picker on Mobile */}
+        {mobileSwitcherOpen && (
+          <div className="space-y-3 pt-2 border-t border-slate-100">
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-blue-700">信息技术（9 专题）</div>
+              <div className="flex flex-wrap gap-1.5">
+                {itModules.map((m) => {
+                  const active = m.id === activeMod.id;
+                  const freqBadge = getFrequencyBadgeForLab(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectLab(m.id, 'lab');
+                        setMobileSwitcherOpen(false);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-blue-700 text-white border-blue-700'
+                          : 'bg-slate-50 text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      <span>{m.shortTitle}</span>
+                      {freqBadge && (
+                        <span
+                          className={`text-[10px] font-semibold px-1 py-0.5 rounded leading-none ${
+                            active
+                              ? 'bg-white/20 text-white'
+                              : freqBadge.tone === 'red'
+                                ? 'bg-red-50 text-red-700'
+                                : freqBadge.tone === 'amber'
+                                  ? 'bg-amber-50 text-amber-800'
+                                  : 'bg-blue-50 text-blue-700'
+                          }`}
+                        >
+                          {freqBadge.shortLabel}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold text-teal-700">通用技术（5 专题）</div>
+              <div className="flex flex-wrap gap-1.5">
+                {gtModules.map((m) => {
+                  const active = m.id === activeMod.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectLab(m.id, 'lab');
+                        setMobileSwitcherOpen(false);
+                      }}
+                      className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-teal-700 text-white border-teal-700'
+                          : 'bg-slate-50 text-slate-700 border-slate-200'
+                      }`}
+                    >
+                      {m.shortTitle}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Quick Lab Switcher Strip (All 14 Syllabus Labs with Exam-Frequency Badges) */}
+      <div className="hidden md:block bg-white border border-slate-200 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
@@ -320,15 +454,15 @@ export function LabWorkspace({
               </>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             {activeMod.title}
           </h1>
         </div>
 
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2.5 self-start lg:self-auto shrink-0">
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0">
           {/* Mode Switcher */}
           <div
-            className="inline-flex flex-wrap lg:flex-nowrap items-center gap-1 p-1 bg-slate-200/80 rounded-lg"
+            className="inline-flex items-center gap-1 p-1 bg-slate-200/80 rounded-lg max-w-full overflow-x-auto no-scrollbar"
             role="tablist"
             aria-label="当前专题学习模式"
           >
@@ -337,7 +471,7 @@ export function LabWorkspace({
               role="tab"
               aria-selected={effectiveMode === 'lab'}
               onClick={() => onModeChange('lab')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 effectiveMode === 'lab'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -461,7 +595,7 @@ export function LabWorkspace({
 
           {/* Linked Real-Exam Core Principles Deck (for reused labs mapped to exam_lab_data.json) */}
           {!isSkeleton && linkedExamModules.length > 0 && (
-            <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+            <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <GraduationCap className="w-4 h-4 text-blue-700" />
@@ -476,7 +610,7 @@ export function LabWorkspace({
                 {linkedExamModules.map((mod) => (
                   <div
                     key={mod.id}
-                    className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2.5"
+                    className="p-3.5 sm:p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-900">{mod.module_name}</span>
@@ -500,7 +634,7 @@ export function LabWorkspace({
 
           {/* Existing High-Frequency Exam Keypoints Deck (Preserved Intact) */}
           {!isSkeleton && (
-            <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+            <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                 <BookOpen className="w-4 h-4 text-slate-500" />
                 <span>浙江选考核心考点速记</span>

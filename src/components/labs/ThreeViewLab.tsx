@@ -248,7 +248,7 @@ export function ThreeViewLab() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 max-w-full overflow-x-auto no-scrollbar pb-0.5">
             {visiblePresets.map((p) => (
               <button
                 key={p.id}
@@ -280,10 +280,10 @@ export function ThreeViewLab() {
           </div>
         </div>
 
-        <div className="p-6 blueprint-grid space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+        <div className="p-3.5 sm:p-6 blueprint-grid space-y-4 sm:space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
             {/* Interactive 3D Viewport */}
-            <div className="bg-white/95 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
+            <div className="bg-white/95 border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
                 <span>可拖拽 3D 轴测模型（主视方向：正前方）</span>
                 <span className="font-mono tabular-nums">

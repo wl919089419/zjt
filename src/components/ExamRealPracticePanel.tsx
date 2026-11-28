@@ -411,9 +411,9 @@ export function ExamRealPracticePanel({
     searchQuery.trim().length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header Summary Strip */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
@@ -453,10 +453,10 @@ export function ExamRealPracticePanel({
 
         {/* Row 1: Module Sub-filter & Status Filter */}
         <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
             {modules.length > 1 && (
               <div
-                className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+                className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg max-w-full overflow-x-auto no-scrollbar"
                 role="tablist"
                 aria-label="真题专题筛选"
               >
@@ -465,7 +465,7 @@ export function ExamRealPracticePanel({
                   role="tab"
                   aria-selected={moduleFilter === 'all'}
                   onClick={() => setModuleFilter('all')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     moduleFilter === 'all'
                       ? 'bg-white text-slate-900 shadow-xs font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -480,7 +480,7 @@ export function ExamRealPracticePanel({
                     role="tab"
                     aria-selected={moduleFilter === mod.id}
                     onClick={() => setModuleFilter(mod.id)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       moduleFilter === mod.id
                         ? 'bg-white text-blue-700 shadow-xs font-semibold'
                         : 'text-slate-600 hover:text-slate-900'
@@ -493,7 +493,7 @@ export function ExamRealPracticePanel({
             )}
 
             <div
-              className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg"
+              className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg max-w-full overflow-x-auto no-scrollbar"
               role="tablist"
               aria-label="作答状态筛选"
             >
@@ -511,7 +511,7 @@ export function ExamRealPracticePanel({
                   role="tab"
                   aria-selected={statusFilter === val}
                   onClick={() => setStatusFilter(val)}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     statusFilter === val
                       ? 'bg-white text-slate-900 shadow-xs font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -530,9 +530,9 @@ export function ExamRealPracticePanel({
 
         {/* Row 2: Year Range Filter, Question Type Filter & Keyword Search */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
             <div
-              className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+              className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg max-w-full overflow-x-auto no-scrollbar"
               role="tablist"
               aria-label="年份区间筛选"
             >
@@ -550,7 +550,7 @@ export function ExamRealPracticePanel({
                   role="tab"
                   aria-selected={yearFilter === val}
                   onClick={() => setYearFilter(val)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     yearFilter === val
                       ? 'bg-white text-blue-700 shadow-xs font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -562,7 +562,7 @@ export function ExamRealPracticePanel({
             </div>
 
             <div
-              className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg"
+              className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg max-w-full overflow-x-auto no-scrollbar"
               role="tablist"
               aria-label="题型筛选"
             >
@@ -579,7 +579,7 @@ export function ExamRealPracticePanel({
                   role="tab"
                   aria-selected={typeFilter === val}
                   onClick={() => setTypeFilter(val)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     typeFilter === val
                       ? 'bg-white text-slate-900 shadow-xs font-semibold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -591,7 +591,7 @@ export function ExamRealPracticePanel({
             </div>
           </div>
 
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-xs">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -750,7 +750,7 @@ export function ExamRealPracticePanel({
                       )}
                     </div>
                     <pre
-                      className="p-4 text-slate-100 text-xs font-mono leading-relaxed overflow-x-auto"
+                      className="p-3 sm:p-4 text-slate-100 text-[11px] sm:text-xs font-mono leading-relaxed overflow-x-auto"
                       style={{ fontVariantLigatures: 'none' }}
                     >
                       <code>{renderHighlightedBlanks(question.code_snippet, 'code')}</code>
@@ -759,7 +759,7 @@ export function ExamRealPracticePanel({
                 )}
 
                 {/* Interactive Answer Area (Answer stays strictly hidden before submit) */}
-                <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3">
+                <div className="p-3 sm:p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3">
                   <div className="text-xs font-semibold text-slate-800">
                     {spec.kind === 'multi_choice'
                       ? '本题为多选题 · 请勾选所有符合条件的选项'

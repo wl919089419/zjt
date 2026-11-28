@@ -211,9 +211,9 @@ export function PythonLab() {
   return (
     <div className="space-y-5">
       {/* Sub-module Navigation Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div
-          className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+          className="flex flex-nowrap md:flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg max-w-full overflow-x-auto no-scrollbar"
           role="tablist"
           aria-label="Python 语法与数据结构实验模块"
         >
@@ -232,7 +232,7 @@ export function PythonLab() {
               role="tab"
               aria-selected={activeTab === id}
               onClick={() => setActiveTab(id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-2 sm:py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === id
                   ? 'bg-white text-blue-800 shadow-xs font-semibold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -242,7 +242,7 @@ export function PythonLab() {
             </button>
           ))}
         </div>
-        <span className="text-xs text-slate-500">
+        <span className="hidden sm:inline text-xs text-slate-500">
           浙江选考 Python 高频难点逐个可视化拆解
         </span>
       </div>
@@ -1801,16 +1801,16 @@ for ch in s:
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Recursion Call Stack Visualizer */}
           <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="text-sm sm:text-base font-semibold text-slate-900">
                   递归调用栈动态透视（递推压栈 → 触底基线 → 逐层回溯）
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   直观看见每次递归调用如何在内存中开辟新栈帧、又如何把返回值一步步传回上层
                 </p>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['fac', 'fib', 'dec2bin'] as const).map((k) => (
                   <button
                     key={k}
@@ -1821,7 +1821,7 @@ for ch in s:
                       setRecStepIdx(0);
                       setRecPlaying(false);
                     }}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-lg border whitespace-nowrap ${
+                    className={`px-2.5 py-1.5 sm:py-1 text-xs font-medium rounded-lg border whitespace-nowrap shrink-0 ${
                       recKind === k
                         ? 'bg-blue-700 text-white border-blue-700'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
@@ -1833,14 +1833,14 @@ for ch in s:
               </div>
             </div>
 
-            <div className="p-6 blueprint-grid space-y-4">
+            <div className="p-3.5 sm:p-6 blueprint-grid space-y-3.5 sm:space-y-4">
               {/* Pinned Playback Controls & Parameter Slider (always stationary at top) */}
-              <div className="bg-white/95 border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="bg-white/95 border border-slate-200 rounded-xl px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <button
                     type="button"
                     onClick={() => setRecPlaying((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
+                    className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
                   >
                     {recPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                     {recPlaying ? '暂停' : '播放递归过程'}
@@ -1852,7 +1852,7 @@ for ch in s:
                       setRecStepIdx((v) => Math.max(0, v - 1));
                     }}
                     disabled={safeRecStepIdx === 0}
-                    className="px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg hover:bg-slate-50 disabled:opacity-40"
+                    className="px-2.5 sm:px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg hover:bg-slate-50 disabled:opacity-40"
                   >
                     上一步
                   </button>
@@ -1863,7 +1863,7 @@ for ch in s:
                       setRecStepIdx((v) => Math.min(recSteps.length - 1, v + 1));
                     }}
                     disabled={safeRecStepIdx >= recSteps.length - 1}
-                    className="px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg hover:bg-slate-50 disabled:opacity-40"
+                    className="px-2.5 sm:px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg hover:bg-slate-50 disabled:opacity-40"
                   >
                     下一步
                   </button>
@@ -1873,11 +1873,11 @@ for ch in s:
                       setRecPlaying(false);
                       setRecStepIdx(0);
                     }}
-                    className="px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg hover:bg-slate-50"
+                    className="px-2.5 sm:px-3 py-2 text-xs border border-slate-200 bg-white rounded-lg hover:bg-slate-50"
                   >
                     重置
                   </button>
-                  <span className="ml-1 text-xs font-mono text-slate-500 tabular-nums">
+                  <span className="ml-0.5 sm:ml-1 text-xs font-mono text-slate-500 tabular-nums">
                     第 {safeRecStepIdx + 1} / {recSteps.length} 步
                   </span>
                 </div>
@@ -1903,9 +1903,9 @@ for ch in s:
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5 items-stretch">
                 {/* Synchronized Python Code (Fixed height matching Call Stack) */}
-                <div className="bg-slate-900 rounded-xl p-4 h-[340px] flex flex-col justify-between">
+                <div className="bg-slate-900 rounded-xl p-3.5 sm:p-4 h-[230px] sm:h-[340px] flex flex-col justify-between">
                   <div className="space-y-1 font-mono text-xs overflow-y-auto pr-1" style={{ fontVariantLigatures: 'none' }}>
                     <div className="text-slate-400 text-[11px] mb-2">
                       Python 递归模板（第 {safeRecStepIdx + 1} / {recSteps.length} 步）
@@ -1927,7 +1927,7 @@ for ch in s:
                     ))}
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono shrink-0">
+                  <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono shrink-0">
                     <span className="text-slate-400">
                       入口调用：{recKind}({recN})
                     </span>
@@ -1939,8 +1939,8 @@ for ch in s:
                   </div>
                 </div>
 
-                {/* Call Stack Tower (Fixed height h-[340px] with internal scroll so container never resizes) */}
-                <div className="bg-white/95 border border-slate-200 rounded-xl p-4 h-[340px] flex flex-col">
+                {/* Call Stack Tower (Fixed height with internal scroll so container never resizes) */}
+                <div className="bg-white/95 border border-slate-200 rounded-xl p-3.5 sm:p-4 h-[280px] sm:h-[340px] flex flex-col">
                   <div className="flex items-center justify-between text-xs text-slate-500 mb-3 shrink-0">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
                       <Layers className="w-3.5 h-3.5 text-blue-700" />

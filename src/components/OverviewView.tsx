@@ -63,24 +63,24 @@ export function OverviewView({
   );
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6 sm:space-y-10">
       {/* Editorial Hero Section */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 blueprint-dots">
-        <div className="max-w-3xl space-y-4">
+      <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-10 blueprint-dots">
+        <div className="max-w-3xl space-y-3.5 sm:space-y-4">
           <div className="text-xs font-medium text-blue-700 tracking-wide">
             浙江省普通高中技术选考 · 信息技术 50分 + 通用技术 50分
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-tight [text-wrap:balance]">
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-tight [text-wrap:balance]">
             把枯燥的技术选考考纲，变成可拖拽、可单步调试的动态实验
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
             紧扣浙江新高考技术考纲重难点：专为信息技术核心难点打造 Python 语法与数据结构可视化实验室，覆盖算法、链表、二叉树与三视图、受力、电子电路等全部专题，且每个实验均配备由易到难的“练一练”即时诊断掌握度。
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
             <button
               type="button"
               onClick={() => onOpenLab('python', 'lab')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               进入 Python 语法与数据结构实验台
               <ArrowRight className="w-4 h-4" />
@@ -88,7 +88,7 @@ export function OverviewView({
             <button
               type="button"
               onClick={() => onOpenLab('threeview', 'lab')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               体验通用技术 3D 三视图
             </button>
@@ -96,7 +96,7 @@ export function OverviewView({
         </div>
 
         {/* Clean 4-column Progress & Syllabus Summary Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8 pt-6 border-t border-slate-200/80">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-slate-200/80">
           <div>
             <div className="text-xs text-slate-500">考纲动态实验与真题模型</div>
             <div className="text-2xl font-mono font-bold text-slate-900 tabular-nums mt-1">
@@ -132,9 +132,9 @@ export function OverviewView({
 
       {/* Filter Toolbar & Syllabus Grid */}
       <section className="space-y-5" aria-label="浙江省技术选考动态实验目录">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div
-            className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start"
+            className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start max-w-full overflow-x-auto no-scrollbar"
             role="tablist"
             aria-label="学科筛选"
           >
@@ -202,7 +202,7 @@ export function OverviewView({
               return (
                 <article
                   key={mod.id}
-                  className={`bg-white border rounded-xl p-6 flex flex-col justify-between transition-colors ${
+                  className={`bg-white border rounded-xl p-4 sm:p-6 flex flex-col justify-between transition-colors ${
                     isSkeleton
                       ? 'border-dashed border-slate-300 hover:border-blue-400'
                       : 'border-slate-200 hover:border-slate-300'

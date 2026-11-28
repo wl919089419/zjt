@@ -73,29 +73,31 @@ export function ExamProgressDrawer({
         type="button"
         aria-label="关闭抽屉"
         onClick={onClose}
-        className="flex-1 cursor-default"
+        className="hidden sm:block flex-1 cursor-default"
       />
 
       {/* Slide-over Panel */}
-      <div className="w-full max-w-lg bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col">
+      <div className="w-full sm:max-w-lg bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col pb-safe">
         {/* Drawer Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BookMarked className="w-4 h-4 text-blue-700" />
-            <h2 className="text-base font-bold text-slate-900">错题本 / 真题刷题进度</h2>
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <BookMarked className="w-4 h-4 text-blue-700 shrink-0" />
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              错题本 / 真题刷题进度
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭错题本抽屉"
-            className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg"
+            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg shrink-0"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Summary Dashboard */}
-        <div className="p-5 border-b border-slate-200 space-y-3.5 bg-slate-50/70">
+        <div className="p-4 sm:p-5 border-b border-slate-200 space-y-3 bg-slate-50/70">
           <div className="grid grid-cols-3 gap-2.5">
             <div className="p-3 rounded-lg bg-white border border-emerald-200">
               <div className="text-[11px] text-emerald-700 font-medium">已掌握</div>

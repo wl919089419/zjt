@@ -127,7 +127,7 @@ function PythonExecStage({
           </div>
           <div
             ref={codeBoxRef}
-            className="relative p-2 max-h-[272px] overflow-y-auto font-mono text-[12px] leading-relaxed space-y-0.5"
+            className="relative p-1.5 sm:p-2 max-h-[248px] sm:max-h-[272px] overflow-y-auto font-mono text-[11px] sm:text-[12px] leading-relaxed space-y-0.5"
             style={{ fontVariantLigatures: 'none' }}
           >
             {visual.codeLines.map((line, idx) => {
@@ -1116,7 +1116,7 @@ export function AnimatedExplanationTheater({
       }`}
     >
       {/* Header & Playback Controls */}
-      <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-3 sm:px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Sparkles
             className={`w-3.5 h-3.5 shrink-0 ${
@@ -1220,8 +1220,8 @@ export function AnimatedExplanationTheater({
       </div>
 
       {/* Step Progress Selector Strip */}
-      <div className="px-4 pt-2.5 flex items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 max-w-full">
+      <div className="px-3 sm:px-4 pt-2.5 flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
           {activeSequence.steps.map((s, idx) => (
             <button
               key={idx}
@@ -1251,8 +1251,8 @@ export function AnimatedExplanationTheater({
       </div>
 
       {/* Visual Canvas Area */}
-      <div className="p-4 space-y-3">
-        <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90">
+      <div className="p-2.5 sm:p-4 space-y-3">
+        <div className="p-2.5 sm:p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90">
           <VisualStage visual={current.visual} accent={accent} />
         </div>
 
